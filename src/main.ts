@@ -6,6 +6,7 @@ import { Feedback } from './feedback.ts';
 import { deduce, flood, generateDailyLevel, generateLevel, generatePracticeLevel } from './level.ts';
 import type { Difficulty, Level } from './level.ts';
 import { setupPwa } from './pwa.ts';
+import { setupAnalytics } from './analytics.ts';
 import { BASE_HEARTS, BASE_UNDOS, MAX_BONUS_HEARTS, MAX_BONUS_UNDOS, STREAK_FOR_UNDO, celebrationTier, failLevel, finishLevel, parseRewards, rewardMessage } from './rewards.ts';
 import type { LevelResult, RunRewards, Tier } from './rewards.ts';
 import { SphereView, drawPreview, validTurn } from './sphere-view.ts';
@@ -854,5 +855,6 @@ class Game {
 
 const game = new Game();
 setupPwa();
+setupAnalytics();
 // Handy for poking at the game from the browser console during development.
 if (import.meta.env.DEV) Object.assign(window, { game });
