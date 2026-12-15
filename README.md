@@ -22,7 +22,7 @@ Then open http://localhost:5173.
 - **Compass** turns to a spot you haven't finished. **Reset view** goes back to the starting view.
 - **Hint** (light bulb) lights up the next thing logic can settle and outlines the numbers that prove it. It points out a wrong flag first.
 - **Undo** takes back the last opening. A mine goes back under cover with a flag on it, and its heart returns.
-- **Keyboard:** arrows turn, Enter opens the middle tile, F flags it, H is a hint, Cmd/Ctrl+Z undoes, Esc opens the menu.
+- **Keyboard:** arrows turn, Enter opens the middle tile, F flags it, N and P go to the next and previous unfinished tile, H is a hint, Cmd/Ctrl+Z undoes, Esc opens the menu.
 
 **You never have to guess.** Every board is dealt until the built-in solver can finish it by logic alone.
 
@@ -62,6 +62,7 @@ Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level
 - `src/sphere.ts`: the hexagons and pentagons, and which tiles touch
 - `src/level.ts`: board generator, solver and difficulty
 - `src/sphere-view.ts`: drawing, turning, zoom and touch
+- `src/describe.ts`: what screen readers hear about each tile
 - `src/art.ts`, `src/themes.ts`: pictures and colors
 - `src/main.ts`: game rules, menu, header, saving
 - `src/rewards.ts`, `src/daily.ts`, `src/feedback.ts`, `src/pwa.ts`: shared with Untangle, with small changes

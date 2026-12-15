@@ -75,7 +75,9 @@
       </aside>
 
       <section class="stage" id="stage">
-        <canvas id="scene" tabindex="0" role="application" aria-label="Sphere of tiles. Arrow keys turn it, Enter opens the middle tile, F flags it."></canvas>
+        <canvas id="scene" tabindex="0" role="application" aria-label="Sphere of tiles. Arrow keys turn it, Enter opens the middle tile, F flags it, N and P go to the next and previous unfinished tile."></canvas>
+        <!-- Read out by screen readers during keyboard play -->
+        <p class="sr-only" id="say" role="status" aria-live="polite"></p>
         <button class="icon-btn find-spot" id="findBtn" aria-label="Turn to a spot you haven't finished" title="Find an unfinished spot">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/></svg>
         </button>
@@ -279,6 +281,7 @@
         <div class="done-badges" id="doneBadges" aria-hidden="true" hidden></div>
         <p class="done-text" id="doneText"></p>
         <button id="doneBtn"></button>
+        <button id="doneAlt" class="quiet" hidden></button>
       </div>
     </div>
 

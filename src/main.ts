@@ -2,6 +2,7 @@ import { cozyGate, cozyLevelDone } from './cozy';
 import './style.css';
 import './more-games.css';
 import { completedDates, dailyDate, dailyStats, dailyToOpen } from './daily.ts';
+import { describeOpening, describeTile, unfinished } from './describe.ts';
 import { Feedback } from './feedback.ts';
 import { deduce, flood, generateDailyLevel, generateLevel, generatePracticeLevel } from './level.ts';
 import type { Difficulty, Level } from './level.ts';
@@ -99,6 +100,10 @@ class Game {
   constructor() {
     this.view.canPlay = () => this.canPlay();
     this.view.onPress = (tile, kind) => this.press(tile, kind === 'hold' ? 'flag' : this.tapMode);
+    this.view.onKey = (tile, kind) => this.keyPress(tile, kind);
+    this.view.onMiddle = (tile) => this.tell(describeTile(this.board, tile));
+    this.view.onJump = (way) => this.jump(way);
+    $('scene').addEventListener('focus', () => { if (this.canPlay()) this.tell(describeTile(this.board, this.view.middle())); });
     this.view.onRim = () => this.say('TURNED TO FACE YOU · NOW TAP YOUR TILE');
     this.feedback.setSound(store.read('sound') === 'on');
     this.feedback.setHaptics(store.read('haptics') !== 'off');
@@ -256,13 +261,13 @@ class Game {
 
   // ---------- saving ----------
 
-  private save() {
+  private save(board = this.board, then: Partial<Save> = {}) {
     if (this.over || this.dailyComplete() || !this.board.started && !this.history.length && this.undosLeft === this.maxUndos) return;
     store.set(this.saveKey(), {
       v: SAVE_VERSION, level: this.level.number, mines: this.level.mines,
-      open: bits(this.board.open), flag: bits(this.board.flag), hit: bits(this.board.hit),
+      open: bits(board.open), flag: bits(board.flag), hit: bits(board.hit),
       hearts: this.hearts, undosLeft: this.undosLeft, maxHearts: this.maxHearts, maxUndos: this.maxUndos,
-      clean: this.clean, history: this.history, turn: this.view.orientation,
+      clean: this.clean, history: this.history, turn: this.view.orientation, ...then,
     } satisfies Save);
   }
 
@@ -329,6 +334,39 @@ class Game {
     else this.say(marked > n ? `THIS ${n} HAS TOO MANY FLAGS` : `FLAG ${n - marked} MORE AROUND THIS ${n} FIRST`, true);
   }
 
+  // ---------- keyboard and screen readers ----------
+
+  /** Read something out. The visible message line has its own announcements, so this only adds what it doesn't say. */
+  private tell(text: string) {
+    const say = $('say');
+    // The same words twice in a row are only read again if the text changes, so add a space nobody hears.
+    say.textContent = text && say.textContent === text ? `${text}\u00a0` : text;
+  }
+
+  /** Enter or F on the middle tile, then say what came of it. */
+  private keyPress(i: number, kind: 'tap' | 'hold') {
+    const { open, flag, started } = this.board, was = open.slice(), flagged = flag[i];
+    this.press(i, kind === 'hold' ? 'flag' : 'open');
+    if (this.over) { this.tell(''); return; } // the result card speaks for itself
+    const opened = open.flatMap((o, k) => (o && !was[k] ? [k] : []));
+    if (opened.length) {
+      const what = describeOpening(this.board, i, opened);
+      this.tell(this.board.hit[i] || what === 'A mine' ? (this.mode === 'zen' ? what : `${what}. ${plural(this.hearts, 'heart')} left`) : what);
+    } else if (flag[i] !== flagged) this.tell(flag[i] ? 'Flagged' : 'Flag removed');
+    else if (!started) this.tell(describeTile(this.board, this.level.start)); // sent to the first tile
+    else this.tell(describeTile(this.board, i));
+  }
+
+  /** N and P: the next or previous covered tile beside a number. */
+  private jump(way: 1 | -1) {
+    if (!this.canPlay()) return;
+    const ids = unfinished(this.board), at = this.view.middle();
+    if (!ids.length) { this.tell('Every tile is open or flagged. One flag must be wrong'); return; }
+    const to = way > 0 ? ids.find((i) => i > at) ?? ids[0] : ids.filter((i) => i < at).pop() ?? ids[ids.length - 1];
+    this.view.face(to, false, true);
+    this.tell(describeTile(this.board, to));
+  }
+
   private open(ids: number[]) {
     const { board, level } = this;
     const move: Move = { tiles: [], flags: [], hits: [], hearts: this.hearts };
@@ -371,13 +409,33 @@ class Game {
     document.querySelectorAll('.heart')[this.hearts]?.classList.add('shake');
     this.say(this.hearts > 0 ? 'A MINE · THAT COST A HEART' : 'OUT OF HEARTS', true);
     if (this.hearts > 0) return;
+    const giveUp = () => {
+      store.remove(this.saveKey());
+      if (this.rewardsKey()) this.setRewards(failLevel(this.rewards()));
+    };
+    const again = { label: 'TRY AGAIN', action: () => this.loadLevel(this.level.number) };
+    const rescue = this.undosLeft > 0;
+    if (rescue) {
+      // Nothing is lost while an undo can still save the level. If the app is
+      // closed on the card, the level reopens with that undo already spent.
+      const move = this.history[this.history.length - 1], board = { ...this.board, open: [...this.board.open], flag: [...this.board.flag], hit: [...this.board.hit] };
+      this.takeBack(board, move);
+      this.save(board, { hearts: move.hearts, undosLeft: this.undosLeft - 1, history: this.history.slice(0, -1) });
+    } else {
+      giveUp();
+      this.hideGuide();
+    }
     this.over = true;
-    store.remove(this.saveKey());
-    if (this.rewardsKey()) this.setRewards(failLevel(this.rewards()));
-    this.hideGuide();
     this.updateHUD();
-    this.doneTimer = window.setTimeout(() => this.showDone('OUT OF HEARTS', 'One mine too many', 'The sphere is the same next time. Take another look and try again.', 'TRY AGAIN',
-      () => this.loadLevel(this.level.number)), 900);
+    this.doneTimer = window.setTimeout(() => {
+      if (rescue) {
+        this.showDone('OUT OF HEARTS', 'One mine too many', `You still have ${plural(this.undosLeft, 'undo')}. Take that move back, or start the sphere again.`, 'UNDO THAT MOVE', () => {
+          this.undo();
+          $<HTMLButtonElement>('hintBtn').disabled = $('hintBtn').classList.contains('cooling');
+          $('scene').focus({ preventScroll: true });
+        }, undefined, { label: again.label, action: () => { giveUp(); again.action(); } });
+      } else this.showDone('OUT OF HEARTS', 'One mine too many', 'The sphere is the same next time. Take another look and try again.', again.label, again.action);
+    }, 900);
   }
 
   private toggleFlag(i: number) {
@@ -437,9 +495,7 @@ class Game {
     const move = this.history.pop();
     if (!move) return;
     const { board } = this;
-    for (const i of move.tiles) { board.open[i] = board.hit[i] = false; board.flag[i] = false; }
-    for (const i of [...move.flags, ...move.hits]) board.flag[i] = true;
-    board.started = board.open.some(Boolean);
+    this.takeBack(board, move);
     this.hearts = move.hearts;
     if (this.mode !== 'zen') this.undosLeft--;
     this.view.hint = null;
@@ -449,6 +505,12 @@ class Game {
     this.say(move.hits.length ? 'TAKEN BACK · THE MINE IS FLAGGED' : this.prompt());
     this.updateHUD();
     this.save();
+  }
+
+  private takeBack(board: Board, move: Move) {
+    for (const i of move.tiles) { board.open[i] = board.hit[i] = false; board.flag[i] = false; }
+    for (const i of [...move.flags, ...move.hits]) board.flag[i] = true;
+    board.started = board.open.some(Boolean);
   }
 
   // ---------- hints ----------
@@ -824,7 +886,7 @@ class Game {
     if (flash && !this.over) this.messageTimer = window.setTimeout(() => this.say(this.prompt()), 2800);
   }
 
-  private showDone(eyebrow: string, title: string, text: string, btn: string, action: () => void, win?: { tier: Tier; result?: LevelResult | null }) {
+  private showDone(eyebrow: string, title: string, text: string, btn: string, action: () => void, win?: { tier: Tier; result?: LevelResult | null }, alt?: { label: string; action: () => void }) {
     $('doneEyebrow').textContent = eyebrow;
     $('doneTitle').textContent = title;
     $('doneText').textContent = text;
@@ -835,7 +897,12 @@ class Game {
     this.renderBadges(win?.result ?? null);
     const b = $<HTMLButtonElement>('doneBtn');
     b.textContent = btn;
-    b.onclick = () => { $('done').hidden = true; this.over = false; action(); };
+    const close = (then: () => void) => { $('done').hidden = true; this.over = false; then(); };
+    b.onclick = () => close(action);
+    const other = $<HTMLButtonElement>('doneAlt');
+    other.hidden = !alt;
+    other.textContent = alt?.label ?? '';
+    other.onclick = () => { if (alt) close(alt.action); };
     $('done').hidden = false;
     b.focus({ preventScroll: true });
   }
