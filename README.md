@@ -68,9 +68,11 @@ Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level
 
 ## Tests
 
-`npm test` plays levels 1–300, two years of daily spheres and 60 practice spheres per tier with the solver, checking every step against the real mines. It also covers rewards and daily streaks.
+`npm test` plays levels 1–300, two years of daily spheres and 60 practice spheres per tier with the solver, checking every step against the real mines. It also covers rewards, daily streaks and the move to the new address.
 
 ## Install and deploy
+
+**The new address:** players on the old address (spheresweeper.vercel.app) are taken to spheresweeper.cozyhillgames.com with their progress. `public/move-home.js` does this before the game starts, and never replaces further progress with less. The old saves stay where they are as a backup, and copies installed on a home screen are left alone.
 
 It is an installable app that works offline, set up like Untangle: `public/manifest.webmanifest`, `public/sw.js` and `src/pwa.ts`. The service worker only runs in a production build (`npm run build && npm run preview`).
 
