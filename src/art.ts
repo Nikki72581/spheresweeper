@@ -20,24 +20,85 @@ export function drawNumber(g: Pen, n: number, color: RGB) {
   g.fillText(String(n), 0, 21);
 }
 
-export function drawFlag(g: Pen, color: RGB) {
+/** A pennant in the wind on a little brass-topped pole. `k` runs 0 to 1 as it is planted. */
+export function drawFlag(g: Pen, color: RGB, k = 1) {
+  if (k <= 0) return;
+  const e = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // a small overshoot as it lands
+  g.translate(0, 32); g.scale(0.6 + 0.4 * e, e); g.translate(0, -32);
   g.lineCap = g.lineJoin = 'round';
-  g.strokeStyle = '#fffaf3'; g.lineWidth = 6;
-  g.beginPath(); g.moveTo(-12, 27); g.lineTo(-12, -27); g.stroke();
-  g.fillStyle = css(color); g.lineWidth = 3;
-  g.beginPath(); g.moveTo(-9, -28); g.quadraticCurveTo(10, -26, 25, -13); g.quadraticCurveTo(8, -4, -9, 1); g.closePath(); g.fill(); g.stroke();
+  // its shadow on the tile, and the spot it stands in
+  g.fillStyle = 'rgba(30,20,16,.26)';
+  g.beginPath(); g.ellipse(-4, 33, 21, 5.5, -0.06, 0, 7); g.fill();
+
+  const cloth = () => {
+    g.beginPath(); g.moveTo(-13, -31);
+    g.bezierCurveTo(-2, -39, 8, -25, 33, -31);
+    g.lineTo(23, -16); g.lineTo(34, -2);
+    g.bezierCurveTo(10, 5, 0, -8, -13, 1);
+    g.closePath();
+  };
+  const pole = () => { g.beginPath(); g.moveTo(-14, 32); g.lineTo(-14, -35); };
+  // one pale outline around everything keeps it clear on any tile
+  g.strokeStyle = '#fffaf3';
+  g.lineWidth = 7; cloth(); g.stroke();
+  g.lineWidth = 12; pole(); g.stroke();
+
+  const deep = mix(color, PLUM, 0.42);
+  cloth();
+  const folds = g.createLinearGradient(-13, 0, 34, 0);
+  folds.addColorStop(0, css(mix(color, PLUM, 0.22))); folds.addColorStop(0.24, css(mix(color, WHITE, 0.2)));
+  folds.addColorStop(0.58, css(mix(color, PLUM, 0.2))); folds.addColorStop(0.82, css(mix(color, WHITE, 0.14))); folds.addColorStop(1, css(color));
+  g.fillStyle = folds; g.fill();
+  g.strokeStyle = css(deep, 0.55); g.lineWidth = 1.6; g.stroke();
+
+  g.strokeStyle = '#6f5140'; g.lineWidth = 6; pole(); g.stroke();
+  g.strokeStyle = '#b18d6c'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-15.2, 31); g.lineTo(-15.2, -33); g.stroke();
+  g.fillStyle = '#fffaf3'; g.beginPath(); g.arc(-14, -37, 7.6, 0, 7); g.fill();
+  g.fillStyle = '#e0a63c'; g.beginPath(); g.arc(-14, -37, 5.4, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(-15.8, -38.8, 1.9, 0, 7); g.fill();
 }
 
-export function drawMine(g: Pen, color: RGB) {
-  g.strokeStyle = g.fillStyle = css(color);
-  g.lineWidth = 6; g.lineCap = 'round';
-  for (let a = 0; a < 8; a++) {
-    const x = Math.cos(a * Math.PI / 4), y = Math.sin(a * Math.PI / 4);
-    g.beginPath(); g.moveTo(x * 14, y * 14); g.lineTo(x * 26, y * 26); g.stroke();
+/** Points in and out around a circle, for a burst. */
+const burst = (g: Pen, n: number, out: number, dip: number, turn: number) => {
+  g.beginPath();
+  for (let p = 0; p < n * 2; p++) {
+    const r = p % 2 ? dip : out * (1 - (p % 3) * 0.07), a = turn + (p * Math.PI) / n;
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }
-  g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.65)';
-  g.beginPath(); g.arc(-6, -6, 4, 0, 7); g.fill();
+  g.closePath();
+};
+
+/** A mine that went off: soot, a burst, and the cracked mine in the middle. `k` runs 0 to 1 as it goes off. */
+export function drawMine(g: Pen, color: RGB, k = 1) {
+  if (k <= 0) return;
+  const e = 1 + 2.9 * (k - 1) ** 3 + 1.9 * (k - 1) ** 2;
+  g.lineJoin = g.lineCap = 'round';
+  const soot = g.createRadialGradient(0, 0, 14, 0, 0, 47);
+  soot.addColorStop(0, 'rgba(44,28,28,.6)'); soot.addColorStop(0.6, 'rgba(44,28,28,.26)'); soot.addColorStop(1, 'rgba(44,28,28,0)');
+  g.fillStyle = soot; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.fill();
+
+  g.save(); g.scale(e, e);
+  g.fillStyle = g.strokeStyle = css(mix(color, PLUM, 0.12)); g.lineWidth = 3;
+  burst(g, 10, 43, 27, 0.15); g.fill(); g.stroke();
+  const fire = g.createRadialGradient(0, 0, 10, 0, 0, 36);
+  fire.addColorStop(0, '#fff3c4'); fire.addColorStop(0.6, '#fbcf5f'); fire.addColorStop(1, '#f19a3e');
+  g.fillStyle = fire; burst(g, 10, 35, 23, 0.15); g.fill();
+  g.restore();
+
+  // the mine: knobs, then a round shell lit from the top left
+  g.strokeStyle = '#35282f'; g.lineWidth = 7;
+  for (let a = 0; a < 8; a++) {
+    const x = Math.cos((a * Math.PI) / 4), y = Math.sin((a * Math.PI) / 4);
+    g.beginPath(); g.moveTo(x * 14, y * 14); g.lineTo(x * 22.5, y * 22.5); g.stroke();
+  }
+  const shell = g.createRadialGradient(-6, -8, 1, 0, 0, 19);
+  shell.addColorStop(0, '#83707d'); shell.addColorStop(0.45, '#4d3d48'); shell.addColorStop(1, '#2b2027');
+  g.fillStyle = shell; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill();
+  // split open, with the glow showing through
+  const crack = () => { g.beginPath(); g.moveTo(3, -17.5); g.lineTo(-2.5, -8); g.lineTo(5, -2); g.lineTo(-1.5, 6); g.lineTo(5, 16.5); g.moveTo(5, -2); g.lineTo(14, -5); };
+  g.strokeStyle = '#f0863a'; g.lineWidth = 5; crack(); g.stroke();
+  g.strokeStyle = '#ffe9a3'; g.lineWidth = 2.2; crack(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-9, -9, 4.4, 2.8, -0.75, 0, 7); g.fill();
 }
 
 const around = (g: Pen, n: number, offset: number, draw: () => void) => {

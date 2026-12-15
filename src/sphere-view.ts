@@ -86,6 +86,8 @@ export class SphereView {
   private reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   private fingers = new Map<number, { x: number; y: number }>();
+  private flagAt = new Map<number, number>();
+  private flagsFor: object | null = null;
   private press: { x: number; y: number; timer: number; hit: { id: number; z: number } | null } | null = null;
   private pinch = 0;
   private movedAt = 0;
@@ -323,7 +325,7 @@ export class SphereView {
       if (!still && !held && t > this.bloomAt) this.roll(this.spinRate * dt * 60, 0); // a slow turn in bloom
       if (Math.abs(this.rise - RAISED) > 0.001) { this.rise += (RAISED - this.rise) * (still ? 1 : 1 - Math.pow(0.95, dt * 60)); this.redraw(); }
       if (t < this.bloomAt + 4000) this.redraw();
-    } else if (this.openAt.some((a) => a && t < a + 320)) this.redraw();
+    } else if (this.openAt.some((a) => a && t < a + 560) || [...this.flagAt.values()].some((a) => a && t < a + 300)) this.redraw();
     if (!still && (this.hint || !this.board.started || this.ambient || this.petals.length)) { this.drift(dt); this.redraw(); }
     if (this.dirty) { this.dirty = false; this.draw(t); }
   }
@@ -346,12 +348,47 @@ export class SphereView {
     if (this.petals.length) this.petals = this.petals.filter((p) => p.life < 1);
   }
 
+  /**
+   * Light on a tile's edges, from the top left. A covered tile (open = 0) is
+   * raised: bright where it faces the light and shaded where it doesn't. An
+   * opened one (open = 1) is sunk, so it is the other way round, and fainter.
+   */
+  private bevel(points: [number, number][], open: number) {
+    const { g } = this, sunk = open > 0.5, cut = sunk ? 0.07 : 0.15;
+    const mx = points.reduce((s, p) => s + p[0], 0) / points.length, my = points.reduce((s, p) => s + p[1], 0) / points.length;
+    const inner = points.map(([x, y]) => [x + (mx - x) * cut, y + (my - y) * cut]);
+    const bright = this.dark ? 0.24 : 0.42, deep = this.dark ? 0.36 : 0.17;
+    points.forEach((p, j) => {
+      const k = (j + 1) % points.length, q = points[k];
+      const nx = (p[0] + q[0]) / 2 - mx, ny = (p[1] + q[1]) / 2 - my;
+      let lit = (-nx * 0.5 - ny * 0.87) / (Math.hypot(nx, ny) || 1); // 1 towards the light, -1 away
+      if (sunk) lit *= -0.6;
+      g.fillStyle = lit > 0 ? `rgba(255,255,255,${(lit * bright).toFixed(3)})` : `rgba(45,32,24,${(-lit * deep).toFixed(3)})`;
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineTo(inner[k][0], inner[k][1]); g.lineTo(inner[j][0], inner[j][1]); g.closePath(); g.fill();
+    });
+  }
+
+  /** One light over the whole ball: a glow at the top left and a soft turn into shade at the rim. */
+  private softLight(cx: number, cy: number, rad: number) {
+    const { g } = this;
+    g.save();
+    g.beginPath(); g.arc(cx, cy, rad * 1.002, 0, 7); g.clip();
+    const glow = g.createRadialGradient(cx - rad * 0.38, cy - rad * 0.46, 0, cx - rad * 0.38, cy - rad * 0.46, rad * 0.95);
+    glow.addColorStop(0, `rgba(255,250,235,${this.dark ? 0.1 : 0.2})`); glow.addColorStop(1, 'rgba(255,250,235,0)');
+    g.fillStyle = glow; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    const turn = g.createRadialGradient(cx - rad * 0.1, cy - rad * 0.14, rad * 0.62, cx, cy, rad);
+    const c = this.dark ? '0,0,0' : '58,38,28', k = this.dark ? 0.42 : 0.26;
+    turn.addColorStop(0, `rgba(${c},0)`); turn.addColorStop(0.6, `rgba(${c},${k * 0.28})`); turn.addColorStop(1, `rgba(${c},${k})`);
+    g.fillStyle = turn; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    g.restore();
+  }
+
   private draw(t: number) {
     const { g, w, h, turn, look, board } = this;
     const { tiles, mine, num, start } = board.level;
     const skin = look[this.dark ? 'dark' : 'light'];
     const nums = numberColors(skin, this.dark, this.contrast);
-    const lit: RGB = this.dark ? [255, 243, 220] : [255, 255, 255], dim: RGB = this.dark ? [11, 10, 12] : [61, 58, 72];
+    const lit: RGB = this.dark ? [255, 243, 220] : [255, 255, 255], dim: RGB = this.dark ? [11, 10, 12] : [70, 56, 52];
     const still = this.reduced.matches;
     const rad = this.radius(), f = this.focal(), cx = w / 2;
     const cy = h * this.rise + (this.ambient && !still && !this.fingers.size ? Math.sin(t / 900) * 2.5 : 0);
@@ -384,6 +421,10 @@ export class SphereView {
     const whys = this.hint ? this.hint.why : [];
     g.lineJoin = 'round';
 
+    // When each flag was planted. Those already there when a sphere is loaded don't pop up.
+    if (this.flagsFor !== board.level) { this.flagsFor = board.level; this.flagAt.clear(); board.flag.forEach((on, i) => on && this.flagAt.set(i, 0)); }
+    board.flag.forEach((on, i) => { if (!on) this.flagAt.delete(i); else if (!this.flagAt.has(i)) this.flagAt.set(i, t); });
+
     let behind = true; // tiles past the rim go behind the ball
     for (const { tile, n } of seen) {
       if (behind && n[2] > 0.06) { ball(); behind = false; }
@@ -403,9 +444,13 @@ export class SphereView {
         });
       }
       const top = mix(pent ? skin.pent : (i * 7) % 3 ? skin.tile : skin.tile2, pent ? skin.openPent : skin.open, e);
-      const color = css(shadeOf(top, isOpen ? 0.6 : 1));
+      const color = css(shadeOf(top, isOpen ? 0.42 : 1));
       g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath();
       g.fillStyle = g.strokeStyle = color; g.lineWidth = px * 0.05; g.fill(); g.stroke();
+      if (n[2] > 0.08) {
+        this.bevel(corners.map((v) => at(v, r)), e);
+        g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath(); // the tile again, for the outlines below
+      }
       if (glows.includes(i)) { g.fillStyle = `rgba(255,244,205,${0.25 + 0.5 * pulse})`; g.fill(); g.strokeStyle = GLOW; g.lineWidth = px * 0.07; g.stroke(); }
       if (whys.includes(i) || i === cursor) { g.strokeStyle = i === cursor ? '#d16942' : '#eba65d'; g.lineWidth = px * 0.085; g.stroke(); }
 
@@ -421,11 +466,13 @@ export class SphereView {
       g.transform(right[0] * z, -right[1] * z, -up[0] * z, up[1] * z, ox, oy);
       g.globalAlpha = show;
       if (bloom) drawBloom(g, look.bloom, i, clamp((t - this.bloomAt - ((i * 37) % 22) * 90) / 900, 0, 1), look.petals);
-      else if (board.hit[i]) drawMine(g, nums[3]);
-      else if (board.flag[i]) drawFlag(g, skin.flag);
+      else if (board.hit[i]) drawMine(g, skin.flag, still ? 1 : clamp((t - this.openAt[i]) / 520, 0, 1));
+      else if (board.flag[i]) drawFlag(g, skin.flag, still ? 1 : clamp((t - (this.flagAt.get(i) ?? 0)) / 260, 0, 1));
       else if (num[i]) drawNumber(g, num[i], nums[num[i] - 1]);
       g.restore();
     }
+
+    this.softLight(cx, cy, rad);
 
     for (const p of this.petals) {
       if (p.life < 0) continue;
