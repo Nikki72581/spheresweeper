@@ -1,3 +1,4 @@
+import { cozyGate, cozyLevelDone } from './cozy';
 import './style.css';
 import './more-games.css';
 import { completedDates, dailyDate, dailyStats, dailyToOpen } from './daily.ts';
@@ -415,6 +416,7 @@ class Game {
         () => { this.loadModeProgress(); this.openMenu(); }, { tier }), delay);
     } else {
       store.write(`${this.run()}level`, String(number + 1));
+      cozyLevelDone(number, this.mode);
       let eyebrow = this.mode === 'zen' ? 'ZEN · COMPLETE' : `${difficulty.toUpperCase()} · COMPLETE`;
       let text = `All ${mines} mines are in bloom.`;
       if (result) {
@@ -423,7 +425,7 @@ class Game {
         if (result.perfect) eyebrow = `PERFECT · ${eyebrow}`;
       }
       this.doneTimer = window.setTimeout(() => this.showDone(eyebrow, `Level ${number}`, text, 'NEXT LEVEL',
-        () => this.loadLevel(number + 1), { tier, result }), delay);
+        () => { this.loadLevel(number + 1); if ($('menu').hidden) this.cozyGate(); }, { tier, result }), delay);
     }
     this.updateHUD();
   }
@@ -596,8 +598,12 @@ class Game {
     this.showPane('menuMain');
   }
 
+  /** Inside the Cozy Hill app, a level past the free ones opens the app's paywall as play is about to start. */
+  private cozyGate() { return cozyGate(this.level.number, this.mode, this.practiceTier); }
+
   private closeMenu() {
     if (this.dailyComplete()) { this.showPane('menuMain'); return; }
+    if (!this.cozyGate()) return;
     const hadFocus = $('menu').contains(document.activeElement);
     $('menu').hidden = true;
     if (hadFocus) $('scene').focus({ preventScroll: true });
