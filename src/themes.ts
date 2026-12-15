@@ -1,0 +1,107 @@
+import type { BloomKind } from './art';
+
+/**
+ * A theme bundles the whole look into one choice: the tiles, the numbers, what
+ * mines turn into when a sphere is cleared, and the scenery behind it (at the
+ * end of style.css, set by data-look). The ids match Untangle's themes.
+ * Light/dark appearance is chosen separately and applies on top of any theme.
+ *
+ * To restyle a theme, change its colors here. To redraw a flag, mine or bloom,
+ * see art.ts.
+ */
+export type LookId = 'classic' | 'garden' | 'candy' | 'cabin' | 'winter' | 'zen' | 'neon';
+export type RGB = [number, number, number];
+
+export interface Skin {
+  /** Covered hexagons, in two close shades so the surface isn't flat. */
+  tile: RGB; tile2: RGB;
+  /** Covered pentagons. */
+  pent: RGB;
+  /** The edge of a raised tile. */
+  side: RGB; pentSide: RGB;
+  /** Opened tiles. */
+  open: RGB; openPent: RGB;
+  /** The ball showing between the tiles. */
+  core: RGB;
+  /** Numbers 1 to 6. */
+  nums: RGB[];
+  flag: RGB;
+  /** How strongly the far side falls into shade. */
+  shade: number;
+}
+
+export interface Look {
+  id: LookId;
+  name: string;
+  description: string;
+  bloom: BloomKind;
+  /** Colors of the blooms and drifting motes. */
+  petals: RGB[];
+  light: Skin;
+  dark: Skin;
+}
+
+const rgb = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const css = (c: RGB, alpha = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${alpha})`;
+
+const LIGHT_NUMS = ['#2f6f62', '#b4562b', '#6f5a9c', '#a6436c', '#2d5f85', '#3c3a36'];
+const DARK_NUMS = ['#9bd0c3', '#f0a777', '#c3b3e6', '#ee9dbd', '#9cc6e6', '#ece3d6'];
+/** Okabe–Ito based: told apart with every common type of colour blindness. */
+const CONTRAST = { light: ['#005f8f', '#a94400', '#00694d', '#8c3a72', '#5c4a00', '#000000'].map(rgb), dark: ['#7cc8f2', '#ff9d4d', '#4fd6a8', '#f0a3cf', '#f2e04b', '#ffffff'].map(rgb) };
+
+/** tile, tile2, pent, side, pentSide, open, openPent, core */
+const skin = (c: string, nums: string[], flag: string, shade: number): Skin => {
+  const [tile, tile2, pent, side, pentSide, open, openPent, core] = c.split(' ').map(rgb);
+  return { tile, tile2, pent, side, pentSide, open, openPent, core, nums: nums.map(rgb), flag: rgb(flag), shade };
+};
+const petals = (c: string) => c.split(' ').map(rgb);
+
+export const LOOKS: Look[] = [
+  {
+    id: 'classic', name: 'Classic Paper', description: 'Sage and gold, opening into flowers', bloom: 'flower',
+    petals: petals('#df8768 #a497c0 #eba65d #c5688b #87a0b3 #f2c9a0'),
+    light: skin('#7eaea3 #8fbaa9 #eba65d #4b756c #a86a30 #fffaf1 #fbe6c6 #cdbda4', LIGHT_NUMS, '#c9502f', 0.34),
+    dark: skin('#5f9488 #6ea295 #d8944c #2c4d46 #7d4d20 #3b352e #54432e #15130f', DARK_NUMS, '#d9623f', 0.42),
+  },
+  {
+    id: 'garden', name: 'Garden', description: 'A leafy hedge full of daisies', bloom: 'daisy',
+    petals: petals('#fffaf0 #f4e2a6 #f2a2b4 #fffaf0 #c98ad6 #f0c24f'),
+    light: skin('#7aa25f #8bb06c #e0b54a #4a6b38 #93702a #fbfaec #f7ebbf #b9c19a', ['#3d6b2c', '#b4562b', '#7a4fa0', '#b03a5b', '#2d5f85', '#3c3a36'], '#d6553f', 0.34),
+    dark: skin('#55793f #63884b #c29a3a #2b4220 #6f5420 #2f352a #4a432a #10130d', ['#b5d99a', '#f0a777', '#cdb0ea', '#f29db3', '#9cc6e6', '#ece3d6'], '#e2674f', 0.42),
+  },
+  {
+    id: 'candy', name: 'Candy Shop', description: 'Pink icing with swirled sweets', bloom: 'candy',
+    petals: petals('#e2496f #3aa6d0 #f29a2e #7d5cc6 #2fa27a #d94fa6'),
+    light: skin('#f0a3b8 #f4b3c5 #8fd0e6 #b9607c #4a8fa8 #fffafb #e4f4fa #e3bfcb', ['#b8325a', '#1f7398', '#6b46b5', '#a85a00', '#1d7a58', '#4a2c38'], '#d6336c', 0.26),
+    dark: skin('#b96a83 #c67a92 #5d9db5 #6b3449 #2b5b6c #3a2d34 #2c3b42 #170f13', ['#f7a1b9', '#8fd6f0', '#c9b3f5', '#f5c27d', '#8fdcbb', '#f5e6ec'], '#f0577f', 0.4),
+  },
+  {
+    id: 'cabin', name: 'Woodland Cabin', description: 'Warm wood and autumn leaves', bloom: 'leaf',
+    petals: petals('#b23a22 #f2b63c #dd5f26 #f0cf6a #9c2f22 #f39a3a'),
+    light: skin('#c08a5c #cb986a #8fa36a #7d5232 #56683a #fbf2e3 #eef0d8 #c9a984', ['#6b4038', '#b4452e', '#4f6b2f', '#8a5a00', '#3f6f8a', '#3c2c20'], '#b4452e', 0.34),
+    dark: skin('#8f6240 #9c6e4a #6d7f4c #4a2f1b #38451f #38302a #3a3d2c #130f0b', ['#e3b79b', '#f0917a', '#bcd39a', '#ecc574', '#a5cde0', '#f0e4d4'], '#d9623f', 0.42),
+  },
+  {
+    id: 'winter', name: 'Winter Frost', description: 'Frosted glass and snowflakes', bloom: 'snow',
+    petals: petals('#ffffff #d8eef7 #c4dcf0 #ffffff #e6e3f7 #d8eef7'),
+    light: skin('#8db8cc #9dc5d6 #a9a6d6 #54829a #6a679f #fafdfe #ecebfa #b9d0da', ['#2b5f86', '#8a3f6d', '#3e4d8f', '#2c6a62', '#8a5a1f', '#2a3440'], '#c2456b', 0.3),
+    dark: skin('#4f7b92 #5c8aa1 #7672ab #263f4e #3c3a66 #2a323a #35344a #0c1115', ['#a5d4ee', '#f0a8cc', '#b9c3f5', '#93d8cc', '#f0c78f', '#e8f1f6'], '#e2638a', 0.42),
+  },
+  {
+    id: 'zen', name: 'Zen Stone', description: 'Smooth stone and lotus', bloom: 'lotus',
+    petals: petals('#f3c6cf #fbeee6 #e7a9b8 #f7dcd2 #f3c6cf #fbeee6'),
+    light: skin('#a3a89f #b0b4aa #6f9488 #6d726a #3f6055 #fbf9f3 #e6efe9 #c4bfb1', ['#2f5d52', '#a0522d', '#5b5780', '#8f3f55', '#3f6f8a', '#33322e'], '#b4562b', 0.32),
+    dark: skin('#6b716a #787e76 #4d7568 #363a35 #24403a #33322e #2f3b37 #11110f', ['#9ccbbb', '#eaa985', '#bdb8e0', '#e9a0b2', '#a3cbe0', '#ece7dc'], '#d9744a', 0.42),
+  },
+  {
+    id: 'neon', name: 'Neon', description: 'Dark glass and glowing stars', bloom: 'star',
+    petals: petals('#ff3d9a #1fc8e3 #a855f7 #f5b70f #2fd36b #ff7a2f'),
+    light: skin('#4a3f8c #564a9c #c43a8a #2a2358 #7a1f56 #efeaff #fde3f2 #a79fd0', ['#5b2fc9', '#b81f73', '#006f85', '#8a5200', '#15733a', '#221a44'], '#ff3d9a', 0.3),
+    dark: skin('#2f2763 #3a3074 #8f2a68 #191338 #4f1439 #15112b #2c1330 #07050f', ['#4fe3f7', '#ff7ac0', '#c79bff', '#ffd257', '#6bf09a', '#ffffff'], '#ff3d9a', 0.34),
+  },
+];
+
+export const lookById = (id: string | null) => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
+
+export const numberColors = (skinOf: Skin, dark: boolean, contrast: boolean) => (contrast ? CONTRAST[dark ? 'dark' : 'light'] : skinOf.nums);
