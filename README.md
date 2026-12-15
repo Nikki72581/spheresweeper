@@ -16,7 +16,7 @@ Then open http://localhost:5173.
 ## How to play
 
 - **Start with the glowing tile.** It is always safe and opens a patch around it. It is fixed, so a level or a daily sphere is the same board for everyone.
-- **Tap** a tile to open it. **Hold** it (or right-click) to flag a mine, or switch the button below the sphere to FLAG.
+- **Tap** a tile to open it. **Hold** it (or right-click, or Ctrl+click) to flag a mine, or switch the button below the sphere to FLAG.
 - **Tap a number** once its mines are flagged to open the rest around it.
 - **Drag** to turn, pinch or scroll to zoom. Tapping a tile near the rim swings it round first, so thin tiles aren't opened by accident.
 - **Compass** turns to a spot you haven't finished. **Reset view** goes back to the starting view.
@@ -32,7 +32,7 @@ Then open http://localhost:5173.
 | --- | --- |
 | Challenge | Three hearts and three undos per level. A mine costs a heart. |
 | Zen | No hearts and unlimited undo. |
-| Daily | One shared sphere per UTC date. Retries are unlimited. Builds a streak. |
+| Daily | One shared sphere per UTC date. Retries are unlimited. Builds a streak. One begun before midnight UTC can be finished the next day and counts for its own date. |
 | Practice | Pick a fixed difficulty. Each one saves separately. |
 
 A level without opening a mine is *perfect* and banks a bonus heart (up to two). Every third perfect level in a row adds an undo. Running out of hearts empties the bank. Same rules as Untangle (`src/rewards.ts`).

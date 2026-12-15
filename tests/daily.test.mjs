@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyDate, dayOffset, completedDates, dailyStats } from '../src/daily.ts';
+import { dailyDate, dayOffset, completedDates, dailyStats, dailyToOpen } from '../src/daily.ts';
 
 test('UTC dates and leap day rollover', () => {
   assert.equal(dailyDate(new Date('2026-12-13T23:55:00-05:00')), '2026-12-14');
@@ -22,3 +22,11 @@ test('streaks are unique, tolerate today unfinished, and reset after a missed da
   assert.equal(dailyStats([...dates, '2026-12-08'], '2026-12-08').current, 3);
 });
 
+
+test('an unfinished daily stays open past midnight UTC, for one day', () => {
+  const only = (...dates) => (date) => dates.includes(date);
+  assert.equal(dailyToOpen('2026-12-16', new Set(), only('2026-12-15')), '2026-12-15');
+  assert.equal(dailyToOpen('2026-12-16', new Set(['2026-12-15']), only('2026-12-15')), '2026-12-16');
+  assert.equal(dailyToOpen('2026-12-16', new Set(), only()), '2026-12-16');
+  assert.equal(dailyToOpen('2026-12-17', new Set(), only('2026-12-15')), '2026-12-17');
+});

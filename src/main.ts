@@ -1,6 +1,6 @@
 import './style.css';
 import './more-games.css';
-import { completedDates, dailyDate, dailyStats } from './daily.ts';
+import { completedDates, dailyDate, dailyStats, dailyToOpen } from './daily.ts';
 import { Feedback } from './feedback.ts';
 import { deduce, flood, generateDailyLevel, generateLevel, generatePracticeLevel } from './level.ts';
 import type { Difficulty, Level } from './level.ts';
@@ -112,7 +112,7 @@ class Game {
     addEventListener('pagehide', () => this.save());
     // Refresh an already-open daily menu across midnight without interrupting play.
     setInterval(() => {
-      if (this.mode === 'daily' && !this.over && !$('menu').hidden && !$('menuMain').hidden && this.dailyDay !== dailyDate()) this.openMenu();
+      if (this.mode === 'daily' && !this.over && !$('menu').hidden && !$('menuMain').hidden && this.dailyDay !== this.dailyToOpen()) this.openMenu();
     }, 15000);
   }
 
@@ -156,10 +156,26 @@ class Game {
   }
   private dailyComplete() { return this.mode === 'daily' && this.completed.has(this.dailyDay); }
 
+  /** Today, or yesterday while its sphere is still unfinished. */
+  private dailyToOpen() {
+    this.refreshCompletions();
+    return dailyToOpen(dailyDate(), this.completed, (date) => {
+      const s = store.get<Partial<Save>>(`daily.v1.save.${date}`);
+      return !!s && ((s.history?.length ?? 0) > 0 || (s.undosLeft ?? BASE_UNDOS) < BASE_UNDOS);
+    });
+  }
+  /** Older unfinished dailies can't be opened any more, so they needn't take up space. */
+  private tidyDaily() {
+    const prefix = KEY + 'daily.v1.save.';
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(prefix) && k.slice(-10) < this.dailyDay) localStorage.removeItem(k);
+    } catch { /* private mode */ }
+  }
+
   private loadModeProgress() {
     if (this.mode === 'daily') {
-      this.dailyDay = dailyDate();
-      this.refreshCompletions();
+      this.dailyDay = this.dailyToOpen();
+      this.tidyDaily();
       this.loadLevel(1, true);
     } else this.loadLevel(this.reached(this.run()), true);
   }
@@ -531,25 +547,28 @@ class Game {
   /** The title screen at launch and the pause screen during play. */
   private openMenu() {
     if (this.over) return;
-    if (this.mode === 'daily' && this.dailyDay !== dailyDate()) { this.save(); this.loadModeProgress(); }
+    if (this.mode === 'daily') {
+      this.save();
+      // A new day's sphere, unless yesterday's is still being played.
+      if (this.dailyToOpen() !== this.dailyDay) this.loadModeProgress();
+    }
     const { mode } = this, daily = mode === 'daily', practice = mode === 'practice', complete = this.dailyComplete();
     const started = this.board.started || this.undosLeft < this.maxUndos;
     $('mContinueLabel').textContent = complete ? 'COMPLETED' : started ? 'CONTINUE' : 'PLAY';
     $('mContinueSub').textContent = complete ? 'A new sphere at midnight UTC' : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
     $('mRestart').hidden = !started || complete;
+    const late = this.mode === 'daily' && !complete && this.dailyDay !== dailyDate();
+    $('mRestart').textContent = late ? "GO TO TODAY'S SPHERE" : this.mode === 'daily' ? 'RESTART SPHERE' : 'RESTART LEVEL';
     $('mNew').hidden = daily;
     $('practicePicker').hidden = !practice;
     $<HTMLSelectElement>('practiceTier').value = this.practiceTier;
     $<HTMLButtonElement>('mContinue').disabled = complete;
     $<HTMLButtonElement>('guideStart').disabled = complete;
-    const run = practice ? `${this.practiceTier} Practice` : mode === 'zen' ? 'Zen' : 'Challenge';
-    $('confirmTitle').textContent = `Start ${run} over from level 1?`;
-    $('confirmText').textContent = `Only your ${run} progress will be reset.`;
     for (const b of buttons('modePicker')) this.mark(b, b.dataset.mode === mode);
     $('modeDescription').textContent = {
       challenge: 'Three hearts and three undos per level. A level without opening a mine earns a bonus heart.',
       zen: 'No hearts to lose. No limits on undo.',
-      daily: `${this.dailyDay} · One shared sphere a day (UTC).`,
+      daily: late ? `${this.dailyDay} · Yesterday's sphere is still open. It counts for its own day.` : `${this.dailyDay} · One shared sphere a day (UTC).`,
       practice: 'Choose a difficulty. Each tier saves separately and banks its own bonus hearts.',
     }[mode];
     $('menu').hidden = false;
@@ -563,6 +582,36 @@ class Game {
     if (hadFocus) $('scene').focus({ preventScroll: true });
   }
 
+  private confirmAction: (() => void) | null = null;
+  private askConfirm(title: string, text: string, yes: string, action: () => void) {
+    $('confirmTitle').textContent = title;
+    $('confirmText').textContent = text;
+    $('confirmYes').textContent = yes;
+    this.confirmAction = action;
+    this.showPane('menuConfirm');
+  }
+
+  /** `close` puts the menu away. Yesterday's daily can't be restarted, only left for today's. */
+  private askRestart(close: () => void) {
+    if (this.mode === 'daily' && this.dailyDay !== dailyDate()) {
+      this.askConfirm("Go to today's sphere?", "Yesterday's sphere will be put away unfinished.", "TODAY'S SPHERE", () => {
+        store.remove(this.saveKey());
+        this.loadModeProgress();
+        this.openMenu(); // keeps the menu right if today's is already solved
+        close();
+      });
+      return;
+    }
+    this.askConfirm(this.mode === 'daily' ? "Restart today's sphere?" : `Restart level ${this.level.number}?`,
+      'Your progress on it will be cleared.', 'RESTART', () => { close(); this.loadLevel(this.level.number); });
+  }
+
+  private askNewGame(close: () => void) {
+    const tier = this.practiceTier[0].toUpperCase() + this.practiceTier.slice(1);
+    const run = this.mode === 'practice' ? `${tier} Practice` : this.mode === 'zen' ? 'Zen' : 'Challenge';
+    this.askConfirm(`Start ${run} over from level 1?`, `Only your ${run} progress will be reset.`, 'START OVER', () => { close(); this.loadLevel(1); });
+  }
+
   private showStats() {
     this.refreshCompletions();
     const stats = dailyStats([...this.completed]);
@@ -573,6 +622,9 @@ class Game {
     const cleared = (mode: PlayMode) => String((this.mode === mode ? this.level.number : this.reached(`${mode}.v1.`)) - 1);
     $('statChallenge').textContent = cleared('challenge');
     $('statZen').textContent = cleared('zen');
+    const tiers = DIFFICULTIES.map((d) => `practice.v1.${d}.`);
+    $('statPractice').textContent = String(tiers.reduce((sum, run) => sum + this.reached(run) - 1, 0));
+    $('statPerfect').textContent = String(Math.max(...['challenge.v1.', ...tiers].map((run) => parseRewards(store.get<unknown>(`${run}rewards`)).bestStreak)));
     $('dailyCalendar').replaceChildren(...stats.calendar.map((day) => {
       const cell = document.createElement('span');
       cell.className = 'calendar-day' + (day.complete ? ' complete' : '') + (day.today ? ' today' : '');
@@ -591,7 +643,7 @@ class Game {
     const on = (id: string, fn: () => void) => $(id).addEventListener('click', fn);
     on('menuBtn', () => this.openMenu());
     on('mContinue', () => {
-      if (this.mode === 'daily' && this.dailyDay !== dailyDate()) this.openMenu();
+      if (this.mode === 'daily' && this.dailyDay !== this.dailyToOpen()) this.openMenu();
       if (this.dailyComplete()) return;
       this.closeMenu();
       if ((this.mode === 'challenge' || this.mode === 'zen') && !this.guideSeen && !this.guideStep && this.level.number === 1 && !this.board.started) this.startGuide();
@@ -605,9 +657,9 @@ class Game {
     on('mHelp', () => this.showPane('menuHelp'));
     on('mSettings', () => this.showPane('menuSettings'));
     on('mGames', () => this.showPane('menuGames'));
-    on('mNew', () => this.showPane('menuConfirm'));
-    on('mRestart', () => { this.closeMenu(); this.loadLevel(this.level.number); });
-    on('confirmYes', () => { this.closeMenu(); this.loadLevel(1); });
+    on('mNew', () => this.askNewGame(() => this.closeMenu()));
+    on('mRestart', () => this.askRestart(() => this.closeMenu()));
+    on('confirmYes', () => { const yes = this.confirmAction; this.confirmAction = null; yes?.(); });
     on('guideStart', () => { this.closeMenu(); this.startGuide(); });
     on('guideSkip', () => this.finishGuide());
     on('hintBtn', () => this.hint());

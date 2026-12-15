@@ -346,6 +346,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .zen-mark { font-family: Georgia, serif; color: var(--muted); font-size: 21px; line-height: 14px; }
 .guide { display: flex; align-items: flex-start; gap: 10px; margin: 12px 2px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--frame); }
 .guide[hidden] { display: none; }
+.guide > div:first-child { flex: 1; min-width: 0; } /* keeps Skip at the right edge on wide screens */
 .guide h2 { font-size: 17px; font-weight: 700; line-height: 1.2; }
 .guide p { margin-top: 4px; font-size: 15px; line-height: 1.25; }
 .guide-skip { flex: none; font: inherit; font-weight: 700; font-size: 11px; letter-spacing: .1em; color: var(--ink); background: transparent; border: 1px solid var(--btn-line); border-radius: 999px; padding: 8px 10px; cursor: pointer; }

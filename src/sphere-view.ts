@@ -89,6 +89,7 @@ export class SphereView {
   private press: { x: number; y: number; timer: number; hit: { id: number; z: number } | null } | null = null;
   private pinch = 0;
   private movedAt = 0;
+  private ctrlAt = -Infinity;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d')!;
@@ -226,6 +227,12 @@ export class SphereView {
     const c = this.canvas;
     c.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // Ctrl+click is the Mac's right-click: flag, and never open.
+      if (e.pointerType === 'mouse' && e.ctrlKey) {
+        this.ctrlAt = performance.now();
+        this.act(this.pick(e), 'hold');
+        return;
+      }
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       this.spin = [0, 0]; this.swing = null; this.cursor = false; this.redraw();
@@ -268,6 +275,8 @@ export class SphereView {
     addEventListener('blur', () => { this.fingers.clear(); this.dropPress(); });
     c.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      // Some browsers also call a Ctrl+click a right-click. It has been dealt with above.
+      if (performance.now() - this.ctrlAt < 500) return;
       if (e.button === 2 && !this.fingers.size) this.act(this.pick(e), 'hold');
     });
     c.addEventListener('wheel', (e) => {
