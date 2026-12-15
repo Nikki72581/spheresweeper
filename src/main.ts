@@ -1,4 +1,5 @@
 import './style.css';
+import './more-games.css';
 import { completedDates, dailyDate, dailyStats } from './daily.ts';
 import { Feedback } from './feedback.ts';
 import { deduce, flood, generateDailyLevel, generateLevel, generatePracticeLevel } from './level.ts';

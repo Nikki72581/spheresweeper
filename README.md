@@ -58,6 +58,7 @@ Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level
 
 ## Code layout
 
+- `src/more-games.js`, `src/more-games.css`: the small picture of a sibling game beside the progress bar, and the line that slides out now and then (its wording and how often). The same in all five games
 - `src/sphere.ts`: the hexagons and pentagons, and which tiles touch
 - `src/level.ts`: board generator, solver and difficulty
 - `src/sphere-view.ts`: drawing, turning, zoom and touch
