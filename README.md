@@ -35,7 +35,7 @@ Then open http://localhost:5173.
 | Daily | One shared sphere per UTC date. Retries are unlimited. Builds a streak. One begun before midnight UTC can be finished the next day and counts for its own date. |
 | Practice | Pick a fixed difficulty. Each one saves separately. |
 
-A level without opening a mine is *perfect* and banks a bonus heart (up to two). Every third perfect level in a row adds an undo. Running out of hearts empties the bank. Same rules as Untangle (`src/rewards.ts`).
+A level cleared on the first try without opening a mine is *perfect* and banks a bonus heart (up to two). Every third perfect level in a row adds an undo. Running out of hearts empties the bank. A mine counts against its level even after a restart (`mineOn` in `src/main.ts`), because the board is always the same.
 
 ## Difficulty
 

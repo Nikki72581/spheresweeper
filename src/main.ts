@@ -71,6 +71,8 @@ class Game {
   private maxUndos = BASE_UNDOS;
   /** True until the player opens a mine this level (undo does not wash it out). */
   private clean = true;
+  /** Per run, the level a mine was opened on. It outlasts restarts, so only a clean first try is perfect. */
+  private mineOn = new Map<string, number>();
   private over = false;
   private tapMode: 'open' | 'flag' = 'open';
   /** Spots the compass has already shown. */
@@ -137,6 +139,22 @@ class Game {
   private run() { return this.mode === 'practice' ? `practice.v1.${this.practiceTier}.` : `${this.mode}.v1.`; }
   private saveKey() { return this.mode === 'daily' ? `daily.v1.save.${this.dailyDay}` : `${this.run()}save`; }
   /** Bonus hearts are kept per run: Challenge and each Practice tier. Daily is the same for everyone; Zen has no hearts. */
+  private mineOpenedOn(n: number) {
+    const run = this.run();
+    return (this.mineOn.get(run) ?? Number(store.read(`${run}mineOn`))) === n;
+  }
+
+  private rememberMine() {
+    if (!this.rewardsKey()) return;
+    this.mineOn.set(this.run(), this.level.number);
+    store.write(`${this.run()}mineOn`, String(this.level.number));
+  }
+
+  private forgetMine() {
+    this.mineOn.delete(this.run());
+    store.remove(`${this.run()}mineOn`);
+  }
+
   private rewardsKey() { return this.mode === 'challenge' || this.mode === 'practice' ? `${this.run()}rewards` : null; }
   private rewards(): RunRewards {
     const key = this.rewardsKey();
@@ -217,7 +235,7 @@ class Game {
     this.maxUndos = BASE_UNDOS + bank.bonusUndos;
     this.hearts = this.maxHearts;
     this.undosLeft = this.maxUndos;
-    this.clean = true;
+    this.clean = !this.mineOpenedOn(n);
     this.over = false;
     this.history = [];
     this.found = [];
@@ -270,7 +288,8 @@ class Game {
     this.board.started = this.board.open.some(Boolean);
     this.maxHearts = s.maxHearts; this.maxUndos = s.maxUndos;
     this.hearts = s.hearts; this.undosLeft = s.undosLeft;
-    this.clean = s.clean;
+    this.clean = s.clean && this.clean;
+    if (!this.clean) this.rememberMine();
     this.history = s.history;
     if (validTurn(s.turn)) this.view.orientation = s.turn;
   }
@@ -343,6 +362,7 @@ class Game {
   private hitMine() {
     this.feedback.play('mine', this.reducedMotion.matches);
     this.clean = false;
+    this.rememberMine();
     if (this.mode === 'zen') { this.say('A MINE · NO HARM DONE, CARRY ON', true); return; }
     this.hearts--;
     this.updateHUD();
@@ -377,6 +397,7 @@ class Game {
     store.remove(this.saveKey());
     // Settled now, so closing the app during the bloom still lands on the next level.
     const result = this.rewardsKey() ? finishLevel(this.rewards(), this.hearts, this.clean) : null;
+    this.forgetMine();
     const tier = celebrationTier(!!result?.perfect, result?.next.streak ?? 0);
     this.feedback.play(tier === 'calm' ? 'complete' : tier, this.reducedMotion.matches);
     this.board.flag.fill(false);
@@ -603,7 +624,7 @@ class Game {
       return;
     }
     this.askConfirm(this.mode === 'daily' ? "Restart today's sphere?" : `Restart level ${this.level.number}?`,
-      'Your progress on it will be cleared.', 'RESTART', () => { close(); this.loadLevel(this.level.number); });
+      'Your progress on it will be cleared.' + (this.rewardsKey() && !this.clean ? " A mine was opened here, so this level can't be perfect." : ''), 'RESTART', () => { close(); this.loadLevel(this.level.number); });
   }
 
   private askNewGame(close: () => void) {
