@@ -648,7 +648,8 @@ class Game {
     $('mContinueSub').textContent = complete ? `Next sphere at ${nextDailyTime()}` : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
     $('mRestart').hidden = !started || complete;
     const late = this.mode === 'daily' && !complete && this.dailyDay !== dailyDate();
-    $('mRestart').textContent = late ? "GO TO TODAY'S SPHERE" : this.mode === 'daily' ? 'RESTART SPHERE' : 'RESTART LEVEL';
+    $('mRestart').classList.toggle('quiet', !late); // the way to today's stands out
+    $('mRestart').textContent = late ? "Go to today's sphere" : this.mode === 'daily' ? 'Restart sphere' : 'Restart level';
     $('mNew').hidden = daily;
     $('practicePicker').hidden = !practice;
     $<HTMLSelectElement>('practiceTier').value = this.practiceTier;
@@ -680,7 +681,7 @@ class Game {
   private askConfirm(title: string, text: string, yes: string, action: () => void) {
     $('confirmTitle').textContent = title;
     $('confirmText').textContent = text;
-    $('confirmYes').textContent = yes;
+    $('confirmYes').textContent = sentence(yes);
     this.confirmAction = action;
     this.showPane('menuConfirm');
   }

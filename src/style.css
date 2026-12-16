@@ -763,3 +763,5 @@ h1,.menu-title{font-weight:650;letter-spacing:-.035em;margin-right:0}
 .undo-btn { flex: none; background: var(--frame); border: 1px solid var(--line); }
 .undo-btn .count { right: -4px; bottom: -3px; }
 :root .undo-btn:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 45%, transparent); }
+/* Restart and New game share the last row, which keeps its height when they're hidden, so nothing above it moves. */
+.menu-reset { min-height: 44px; }

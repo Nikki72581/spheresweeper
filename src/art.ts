@@ -58,47 +58,54 @@ export function drawFlag(g: Pen, color: RGB, k = 1) {
   g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(-15.8, -38.8, 1.9, 0, 7); g.fill();
 }
 
-/** Points in and out around a circle, for a burst. */
-const burst = (g: Pen, n: number, out: number, dip: number, turn: number) => {
-  g.beginPath();
-  for (let p = 0; p < n * 2; p++) {
-    const r = p % 2 ? dip : out * (1 - (p % 3) * 0.07), a = turn + (p * Math.PI) / n;
-    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath();
-};
-
-/** A mine that went off: soot, a burst, and the cracked mine in the middle. `k` runs 0 to 1 as it goes off. */
+/**
+ * A mine that was opened: a puff of pollen and a bud that wilted before it could
+ * bloom, as the mines left alone do when the sphere is cleared. `k` runs 0 to 1
+ * as it droops.
+ */
 export function drawMine(g: Pen, color: RGB, k = 1) {
   if (k <= 0) return;
-  const e = 1 + 2.9 * (k - 1) ** 3 + 1.9 * (k - 1) ** 2;
+  const e = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // a small overshoot as the pollen puffs out
   g.lineJoin = g.lineCap = 'round';
-  const soot = g.createRadialGradient(0, 0, 14, 0, 0, 47);
-  soot.addColorStop(0, 'rgba(44,28,28,.6)'); soot.addColorStop(0.6, 'rgba(44,28,28,.26)'); soot.addColorStop(1, 'rgba(44,28,28,0)');
-  g.fillStyle = soot; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.fill();
+  // the tile darkens, so an opened mine stands out from a distance
+  const shade = g.createRadialGradient(0, 0, 10, 0, 0, 48);
+  shade.addColorStop(0, 'rgba(66,40,54,.62)'); shade.addColorStop(0.62, 'rgba(66,40,54,.4)'); shade.addColorStop(1, 'rgba(66,40,54,0)');
+  g.fillStyle = shade; g.beginPath(); g.arc(0, 0, 48, 0, 7); g.fill();
 
+  // pollen: a soft cloud, with grains drifting off it
   g.save(); g.scale(e, e);
-  g.fillStyle = g.strokeStyle = css(mix(color, PLUM, 0.12)); g.lineWidth = 3;
-  burst(g, 10, 43, 27, 0.15); g.fill(); g.stroke();
-  const fire = g.createRadialGradient(0, 0, 10, 0, 0, 36);
-  fire.addColorStop(0, '#fff3c4'); fire.addColorStop(0.6, '#fbcf5f'); fire.addColorStop(1, '#f19a3e');
-  g.fillStyle = fire; burst(g, 10, 35, 23, 0.15); g.fill();
+  g.fillStyle = 'rgba(250,220,140,.34)';
+  for (let p = 0; p < 8; p++) { const a = p * 0.785 + 0.2; g.beginPath(); g.arc(Math.cos(a) * 23, Math.sin(a) * 23, 13 + (p % 3) * 2, 0, 7); g.fill(); }
+  g.fillStyle = '#fbd977';
+  for (let p = 0; p < 13; p++) { const a = p * 2.4, r = 25 + (p * 7) % 17; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 1.8 + (p % 3) * 0.8, 0, 7); g.fill(); }
   g.restore();
 
-  // the mine: knobs, then a round shell lit from the top left
-  g.strokeStyle = '#35282f'; g.lineWidth = 7;
-  for (let a = 0; a < 8; a++) {
-    const x = Math.cos((a * Math.PI) / 4), y = Math.sin((a * Math.PI) / 4);
-    g.beginPath(); g.moveTo(x * 14, y * 14); g.lineTo(x * 22.5, y * 22.5); g.stroke();
-  }
-  const shell = g.createRadialGradient(-6, -8, 1, 0, 0, 19);
-  shell.addColorStop(0, '#83707d'); shell.addColorStop(0.45, '#4d3d48'); shell.addColorStop(1, '#2b2027');
-  g.fillStyle = shell; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill();
-  // split open, with the glow showing through
-  const crack = () => { g.beginPath(); g.moveTo(3, -17.5); g.lineTo(-2.5, -8); g.lineTo(5, -2); g.lineTo(-1.5, 6); g.lineTo(5, 16.5); g.moveTo(5, -2); g.lineTo(14, -5); };
-  g.strokeStyle = '#f0863a'; g.lineWidth = 5; crack(); g.stroke();
-  g.strokeStyle = '#ffe9a3'; g.lineWidth = 2.2; crack(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-9, -9, 4.4, 2.8, -0.75, 0, 7); g.fill();
+  // the stem bends over as it wilts, with the closed bud hanging from its tip
+  const bend = k * k * (3 - 2 * k), tipX = 2 + 17 * bend, tipY = -27 + 15 * bend;
+  const stem = () => { g.beginPath(); g.moveTo(-11, 34); g.bezierCurveTo(-15, 6, -13 + 6 * bend, -34, tipX, tipY); };
+  const leaf = () => { g.beginPath(); g.moveTo(-13, 17); g.bezierCurveTo(-23, 8, -33, 15, -34, 29); g.bezierCurveTo(-26, 29, -17, 27, -13, 17); g.closePath(); };
+  const faded = mix(color, [122, 92, 98], 0.42);
+  const bud = (grow: number) => {
+    g.beginPath(); g.moveTo(0, -3 - grow);
+    g.bezierCurveTo(15 + grow, -1, 15 + grow, 19, 2, 31 + grow);
+    g.bezierCurveTo(-14 - grow, 20, -15 - grow, 0, 0, -3 - grow); g.closePath();
+  };
+  // one pale outline around everything keeps it clear on any tile, like the flag's
+  const hang = () => { g.translate(tipX, tipY); g.rotate(-2.6 + 2.45 * bend); };
+  g.strokeStyle = g.fillStyle = '#fffaf3';
+  g.lineWidth = 11; stem(); g.stroke(); g.lineWidth = 6; leaf(); g.stroke();
+  g.save(); hang(); bud(3.4); g.fill(); g.restore();
+
+  g.fillStyle = '#7d8f5f'; leaf(); g.fill();
+  g.strokeStyle = '#5c6f47'; g.lineWidth = 5.4; stem(); g.stroke();
+  g.save(); hang();
+  const folds = g.createLinearGradient(-13, 0, 14, 0);
+  folds.addColorStop(0, css(mix(faded, PLUM, 0.34))); folds.addColorStop(0.45, css(mix(faded, WHITE, 0.16))); folds.addColorStop(1, css(mix(faded, PLUM, 0.2)));
+  g.fillStyle = folds; bud(0); g.fill();
+  g.strokeStyle = css(mix(faded, PLUM, 0.55), 0.8); g.lineWidth = 1.8; // where the petals are still folded
+  g.beginPath(); g.moveTo(-3, 5); g.bezierCurveTo(-7, 14, -4, 22, 2, 30); g.moveTo(5, 5); g.bezierCurveTo(9, 13, 7, 22, 2, 30); g.stroke();
+  g.fillStyle = '#5c6f47'; g.beginPath(); g.moveTo(-11, 3); g.quadraticCurveTo(-7, -9, 0, -8); g.quadraticCurveTo(8, -9, 11, 3); g.lineTo(5, 2); g.lineTo(0, 8); g.lineTo(-5, 2); g.closePath(); g.fill();
+  g.restore();
 }
 
 const around = (g: Pen, n: number, offset: number, draw: () => void) => {
