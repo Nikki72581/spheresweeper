@@ -1,7 +1,7 @@
 import { cozyGate, cozyLevelDone } from './cozy';
 import './style.css';
 import './more-games.css';
-import { completedDates, dailyDate, dailyStats, dailyToOpen } from './daily.ts';
+import { completedDates, dailyDate, dayName, nextDailyTime, dailyStats, dailyToOpen } from './daily.ts';
 import { describeOpening, describeTile, unfinished } from './describe.ts';
 import { Feedback } from './feedback.ts';
 import { deduce, flood, generateDailyLevel, generateLevel, generatePracticeLevel } from './level.ts';
@@ -229,7 +229,7 @@ class Game {
     this.hideGuide();
     clearTimeout(this.doneTimer);
     clearTimeout(this.hintCooldown);
-    $('hintBtn').classList.remove('cooling');
+    this.restHint(false);
     $<HTMLButtonElement>('hintBtn').disabled = false;
     this.level = this.mode === 'daily' ? generateDailyLevel(this.dailyDay) : this.mode === 'practice' ? generatePracticeLevel(n, this.practiceTier) : generateLevel(n);
     if (this.mode !== 'daily') store.write(`${this.run()}level`, String(n));
@@ -431,7 +431,7 @@ class Game {
       if (rescue) {
         this.showDone('OUT OF HEARTS', 'One mine too many', `You still have ${plural(this.undosLeft, 'undo')}. Take that move back, or start the sphere again.`, 'UNDO THAT MOVE', () => {
           this.undo();
-          $<HTMLButtonElement>('hintBtn').disabled = $('hintBtn').classList.contains('cooling');
+          $<HTMLButtonElement>('hintBtn').disabled = false;
           $('scene').focus({ preventScroll: true });
         }, undefined, { label: again.label, action: () => { giveUp(); again.action(); } });
       } else this.showDone('OUT OF HEARTS', 'One mine too many', 'The sphere is the same next time. Take another look and try again.', again.label, again.action);
@@ -471,7 +471,7 @@ class Game {
       store.set('daily.v1.completed', [...this.completed].sort());
       const stats = dailyStats([...this.completed]), day = this.dailyDay;
       this.doneTimer = window.setTimeout(() => this.showDone('DAILY · COMPLETE', 'A moment of calm',
-        `${day} · ${stats.current} day streak. A new sphere arrives at midnight UTC.`, 'BACK TO MENU',
+        `${dayName(day)} · ${stats.current} day streak. The next sphere arrives at ${nextDailyTime()}.`, 'BACK TO MENU',
         () => { this.loadModeProgress(); this.openMenu(); }, { tier }), delay);
     } else {
       store.write(`${this.run()}level`, String(number + 1));
@@ -515,16 +515,18 @@ class Game {
 
   // ---------- hints ----------
 
+  /** While the hint button rests it says so. `disabled` would drop the keyboard focus. */
+  private restHint(on: boolean) {
+    $('hintBtn').classList.toggle('cooling', on);
+    $('hintBtn').setAttribute('aria-disabled', String(on));
+  }
+
   private hint() {
     const btn = $<HTMLButtonElement>('hintBtn');
-    if (!this.canPlay() || btn.disabled || !this.showStep()) return;
+    if (!this.canPlay() || btn.disabled || btn.classList.contains('cooling') || !this.showStep()) return;
     this.feedback.play('hint', this.reducedMotion.matches);
-    btn.disabled = true;
-    btn.classList.add('cooling');
-    this.hintCooldown = window.setTimeout(() => {
-      btn.classList.remove('cooling');
-      btn.disabled = this.over;
-    }, HINT_REST_MS);
+    this.restHint(true);
+    this.hintCooldown = window.setTimeout(() => this.restHint(false), HINT_REST_MS);
   }
 
   /** Light up the next thing logic can settle, and the numbers that prove it. */
@@ -641,7 +643,7 @@ class Game {
     const { mode } = this, daily = mode === 'daily', practice = mode === 'practice', complete = this.dailyComplete();
     const started = this.board.started || this.undosLeft < this.maxUndos;
     $('mContinueLabel').textContent = complete ? 'COMPLETED' : started ? 'CONTINUE' : 'PLAY';
-    $('mContinueSub').textContent = complete ? 'A new sphere at midnight UTC' : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
+    $('mContinueSub').textContent = complete ? `Next sphere at ${nextDailyTime()}` : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
     $('mRestart').hidden = !started || complete;
     const late = this.mode === 'daily' && !complete && this.dailyDay !== dailyDate();
     $('mRestart').textContent = late ? "GO TO TODAY'S SPHERE" : this.mode === 'daily' ? 'RESTART SPHERE' : 'RESTART LEVEL';
@@ -654,7 +656,7 @@ class Game {
     $('modeDescription').textContent = {
       challenge: 'Three hearts and three undos per level. A level without opening a mine earns a bonus heart.',
       zen: 'No hearts to lose. No limits on undo.',
-      daily: late ? `${this.dailyDay} · Yesterday's sphere is still open. It counts for its own day.` : `${this.dailyDay} · One shared sphere a day (UTC).`,
+      daily: late ? `${dayName(this.dailyDay)} · Yesterday's sphere is still open. It counts for its own day.` : `${dayName(this.dailyDay)} · One shared sphere a day. The next one arrives at ${nextDailyTime()}.`,
       practice: 'Choose a difficulty. Each tier saves separately and banks its own bonus hearts.',
     }[mode];
     $('menu').hidden = false;
@@ -719,7 +721,7 @@ class Game {
       const cell = document.createElement('span');
       cell.className = 'calendar-day' + (day.complete ? ' complete' : '') + (day.today ? ' today' : '');
       cell.textContent = day.date.slice(8);
-      cell.title = `${day.date} · ${day.complete ? 'Completed' : 'Not completed'}`;
+      cell.title = `${dayName(day.date)} · ${day.complete ? 'Completed' : 'Not completed'}`;
       cell.setAttribute('aria-label', cell.title + (day.today ? ' · Today' : ''));
       cell.setAttribute('role', 'listitem');
       return cell;
@@ -868,7 +870,7 @@ class Game {
   /** e.g. "LEVEL 7 · HARD" */
   private levelLabel() {
     const { number, difficulty } = this.level;
-    if (this.mode === 'daily') return `DAILY · ${this.dailyDay}`;
+    if (this.mode === 'daily') return `DAILY · ${dayName(this.dailyDay, true).toUpperCase()}`;
     if (this.mode === 'practice') return `PRACTICE ${number} · ${difficulty.toUpperCase()}`;
     return `${this.mode === 'zen' ? 'ZEN' : 'LEVEL'} ${number} · ${difficulty.toUpperCase()}`;
   }
