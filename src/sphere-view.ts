@@ -447,6 +447,20 @@ export class SphereView {
       const color = css(shadeOf(top, isOpen ? 0.42 : 1));
       g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath();
       g.fillStyle = g.strokeStyle = color; g.lineWidth = px * 0.05; g.fill(); g.stroke();
+      // A restrained studio-light gradient on covered faces. Marks, revealed
+      // states and hit geometry are unchanged; no extra geometry or assets.
+      if (!isOpen && n[2] > 0.08) {
+        const screen = corners.map((v) => at(v, r));
+        const xs = screen.map(p => p[0]), ys = screen.map(p => p[1]);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        if (x1 > x0 && y1 > y0) {
+          const sheen = g.createLinearGradient(x0, y0, x1, y1);
+          sheen.addColorStop(0, 'rgba(255,255,255,.13)');
+          sheen.addColorStop(.45, 'rgba(255,255,255,.025)');
+          sheen.addColorStop(1, 'rgba(0,0,0,.075)');
+          g.fillStyle = sheen; g.fill();
+        }
+      }
       if (n[2] > 0.08) {
         this.bevel(corners.map((v) => at(v, r)), e);
         g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath(); // the tile again, for the outlines below
