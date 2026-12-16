@@ -21,6 +21,8 @@ const KEY = 'spheresweeper.';
 const SAVE_VERSION = 1;
 const HINT_REST_MS = 1500;
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'expert', 'extreme'];
+/** Messages read as ordinary writing, not capitals. */
+const sentence = (text: string) => text.toLowerCase().replace(/(^|· )([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
 const MODES = ['challenge', 'zen', 'daily', 'practice'] as const;
 type PlayMode = (typeof MODES)[number];
 type ThemePref = 'auto' | 'light' | 'dark';
@@ -779,6 +781,7 @@ class Game {
     };
     choose('segTap', (v) => { if (this.canPlay()) { this.setTapMode(v as 'open' | 'flag'); } });
     choose('segTheme', (v) => { this.themePref = v as ThemePref; store.write('theme', v); this.applyTheme(); });
+    on('soundBtn', () => this.setSound(!this.feedback.sound));
     on('themeBtn', () => { this.themePref = this.dark() ? 'light' : 'dark'; store.write('theme', this.themePref); this.applyTheme(); });
     choose('segText', (v) => {
       store.write('text', v);
@@ -786,7 +789,7 @@ class Game {
       else delete document.documentElement.dataset.text;
     });
     choose('segNumbers', (v) => { this.contrast = v === 'contrast'; store.write('numbers', v); this.applyTheme(); });
-    choose('segSound', (v) => { this.feedback.setSound(v === 'on'); store.write('sound', v); if (v === 'on') this.feedback.play('hint', true); });
+    choose('segSound', (v) => this.setSound(v === 'on'));
     choose('segHaptics', (v) => { this.feedback.setHaptics(v === 'on'); store.write('haptics', v); if (v === 'on' && !this.reducedMotion.matches) this.feedback.buzz('open'); });
     choose('segEffects', (v) => { this.showEffects = v === 'on'; store.write('effects', v); this.applyTheme(); });
     for (const el of [$('hintBtn'), $('undoBtn'), buttons('segHaptics').find((b) => b.dataset.v === 'on')]) if (el) this.feedback.tickOnTap(el);
@@ -818,8 +821,17 @@ class Game {
     this.say(this.prompt());
   }
 
-  /** Reflect every choice in the Settings pane. */
+  private setSound(on: boolean) {
+    this.feedback.setSound(on);
+    store.write('sound', on ? 'on' : 'off');
+    if (on) this.feedback.play('hint', true);
+    this.updateSettings();
+  }
+
+  /** Reflect every choice in the Settings pane, and the sound button. */
   private updateSettings() {
+    $('soundBtn').classList.toggle('muted', !this.feedback.sound);
+    $('soundBtn').setAttribute('aria-label', this.feedback.sound ? 'Turn sound off' : 'Turn sound on');
     const state: Record<string, string> = {
       segTheme: this.themePref,
       segText: document.documentElement.dataset.text === 'large' ? 'large' : 'standard',
@@ -882,7 +894,7 @@ class Game {
 
   private say(text: string, flash = false) {
     const h = $('hint');
-    h.textContent = text;
+    h.textContent = sentence(text);
     h.classList.toggle('flash', flash);
     clearTimeout(this.messageTimer);
     if (flash && !this.over) this.messageTimer = window.setTimeout(() => this.say(this.prompt()), 2800);
