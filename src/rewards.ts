@@ -1,7 +1,7 @@
 /**
  * Rewards for clean play in Challenge and Practice.
  *
- * - A level cleared on the first try without opening a single mine is "perfect"
+ * - A level cleared on the first try without a hint or opening a single mine is "perfect"
  *   (restarting after a mine doesn't make it clean again) and banks one
  *   bonus heart for the next level. Unused bonus hearts carry over, up to
  *   MAX_BONUS_HEARTS, so a player can start a level with up to 5 hearts.
@@ -81,12 +81,13 @@ export function failLevel(r: RunRewards): RunRewards {
   return { bonusHearts: 0, bonusUndos: 0, streak: 0, bestStreak: r.bestStreak };
 }
 
-/** One friendly sentence for the level-complete card. */
-export function rewardMessage(res: LevelResult): string {
+/** One friendly sentence for the level-complete card. `hinted`: a hint is all that kept it from being perfect. */
+export function rewardMessage(res: LevelResult, hinted = false): string {
+  if (hinted) return 'Solved with a little help. Without a hint, it would have been perfect.';
   if (!res.perfect) {
     return res.next.bonusHearts > 0
       ? `${res.next.bonusHearts} bonus ${res.next.bonusHearts === 1 ? 'heart carries' : 'hearts carry'} over.`
-      : 'Clear a level on the first try without opening a mine to earn a bonus heart.';
+      : 'Clear a level on the first try without opening a mine or using a hint to earn a bonus heart.';
   }
   const parts = [`Perfect! ${res.next.streak > 1 ? `${res.next.streak} in a row. ` : ''}`];
   parts.push(res.earnedHeart ? '+1 heart for the next level.' : 'Your bonus hearts are full.');

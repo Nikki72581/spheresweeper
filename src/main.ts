@@ -48,6 +48,8 @@ interface Save {
   maxHearts: number;
   maxUndos: number;
   clean: boolean;
+  /** A hint was used this attempt. Missing in older saves. */
+  hinted?: boolean;
   history: Move[];
   turn: unknown;
 }
@@ -76,6 +78,8 @@ class Game {
   private maxUndos = BASE_UNDOS;
   /** True until the player opens a mine this level (undo does not wash it out). */
   private clean = true;
+  /** A hint was used on this attempt, so it can't be perfect. Restarting clears it, as in the other games. */
+  private hinted = false;
   /** Per run, the level a mine was opened on. It outlasts restarts, so only a clean first try is perfect. */
   private mineOn = new Map<string, number>();
   private over = false;
@@ -245,6 +249,7 @@ class Game {
     this.hearts = this.maxHearts;
     this.undosLeft = this.maxUndos;
     this.clean = !this.mineOpenedOn(n);
+    this.hinted = false;
     this.over = false;
     this.history = [];
     this.found = [];
@@ -264,12 +269,12 @@ class Game {
   // ---------- saving ----------
 
   private save(board = this.board, then: Partial<Save> = {}) {
-    if (this.over || this.dailyComplete() || !this.board.started && !this.history.length && this.undosLeft === this.maxUndos) return;
+    if (this.over || this.dailyComplete() || !this.board.started && !this.history.length && !this.hinted && this.undosLeft === this.maxUndos) return;
     store.set(this.saveKey(), {
       v: SAVE_VERSION, level: this.level.number, mines: this.level.mines,
       open: bits(board.open), flag: bits(board.flag), hit: bits(board.hit),
       hearts: this.hearts, undosLeft: this.undosLeft, maxHearts: this.maxHearts, maxUndos: this.maxUndos,
-      clean: this.clean, history: this.history, turn: this.view.orientation, ...then,
+      clean: this.clean, hinted: this.hinted, history: this.history, turn: this.view.orientation, ...then,
     } satisfies Save);
   }
 
@@ -298,6 +303,7 @@ class Game {
     this.maxHearts = s.maxHearts; this.maxUndos = s.maxUndos;
     this.hearts = s.hearts; this.undosLeft = s.undosLeft;
     this.clean = s.clean && this.clean;
+    this.hinted = s.hinted === true;
     if (!this.clean) this.rememberMine();
     this.history = s.history;
     if (validTurn(s.turn)) this.view.orientation = s.turn;
@@ -458,7 +464,7 @@ class Game {
     if (this.guideStep) this.finishGuide();
     store.remove(this.saveKey());
     // Settled now, so closing the app during the bloom still lands on the next level.
-    const result = this.rewardsKey() ? finishLevel(this.rewards(), this.hearts, this.clean) : null;
+    const result = this.rewardsKey() ? finishLevel(this.rewards(), this.hearts, this.clean && !this.hinted) : null;
     this.forgetMine();
     const tier = celebrationTier(!!result?.perfect, result?.next.streak ?? 0);
     this.feedback.play(tier === 'calm' ? 'complete' : tier, this.reducedMotion.matches);
@@ -482,7 +488,7 @@ class Game {
       let text = `All ${mines} mines are in bloom.`;
       if (result) {
         this.setRewards(result.next);
-        text += ' ' + rewardMessage(result);
+        text += ' ' + rewardMessage(result, this.hinted && this.clean);
         if (result.perfect) eyebrow = `PERFECT · ${eyebrow}`;
       }
       this.doneTimer = window.setTimeout(() => this.showDone(eyebrow, `Level ${number}`, text, 'NEXT LEVEL',
@@ -527,6 +533,8 @@ class Game {
     const btn = $<HTMLButtonElement>('hintBtn');
     if (!this.canPlay() || btn.disabled || btn.classList.contains('cooling') || !this.showStep()) return;
     this.feedback.play('hint', this.reducedMotion.matches);
+    this.hinted = true;
+    this.save();
     this.restHint(true);
     this.hintCooldown = window.setTimeout(() => this.restHint(false), HINT_REST_MS);
   }
@@ -643,7 +651,7 @@ class Game {
       if (this.dailyToOpen() !== this.dailyDay) this.loadModeProgress();
     }
     const { mode } = this, daily = mode === 'daily', practice = mode === 'practice', complete = this.dailyComplete();
-    const started = this.board.started || this.undosLeft < this.maxUndos;
+    const started = this.board.started || this.hinted || this.undosLeft < this.maxUndos;
     $('mContinueLabel').textContent = complete ? 'COMPLETED' : started ? 'CONTINUE' : 'PLAY';
     $('mContinueSub').textContent = complete ? `Next sphere at ${nextDailyTime()}` : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
     $('mRestart').hidden = !started || complete;
@@ -657,7 +665,7 @@ class Game {
     $<HTMLButtonElement>('guideStart').disabled = complete;
     for (const b of buttons('modePicker')) this.mark(b, b.dataset.mode === mode);
     $('modeDescription').textContent = {
-      challenge: 'Three hearts and three undos per level. A level without opening a mine earns a bonus heart.',
+      challenge: 'Three hearts and three undos per level. No mines opened and no hints earns a bonus heart.',
       zen: 'No hearts to lose. No limits on undo.',
       daily: late ? `${dayName(this.dailyDay)} · Yesterday's sphere is still open. It counts for its own day.` : `${dayName(this.dailyDay)} · One shared sphere a day. The next one arrives at ${nextDailyTime()}.`,
       practice: 'Choose a difficulty. Each tier saves separately and banks its own bonus hearts.',
