@@ -1,0 +1,2 @@
+# Cozy Hill modernization preview
+Manrope UI, tighter hierarchy, quieter controls and atmospheric classic palette. Subtle directional sheen on covered tile faces; preserve geometry, topology, marks, numbers and input. Existing themes remain selectable; static labels use sentence case, dynamic labels may need another pass. Font is local. Review performance, light/dark, accessibility, saves, mobile and native build. TypeScript build and visual tests not run in connector session.

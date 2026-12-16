@@ -66,12 +66,16 @@ export class SphereView {
   /** A tile near the rim was tapped and is swinging round. */
   onRim: () => void = () => {};
   canPlay: () => boolean = () => true;
+  /** Keyboard play: the middle tile was opened or flagged, another tile is in the middle, or N or P asks for the next unfinished one. */
+  onKey: (tile: number, kind: 'tap' | 'hold') => void = () => {};
+  onMiddle: (tile: number) => void = () => {};
+  onJump: (way: 1 | -1) => void = () => {};
 
   private g: CanvasRenderingContext2D;
   private turn: Matrix = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   private spin = [0, 0];
   private zoom = 1;
-  private swing: { from: Matrix; axis: V3; angle: number; at: number } | null = null;
+  private swing: { id: number; from: Matrix; axis: V3; angle: number; at: number } | null = null;
   private rise = REST;
   private w = 0;
   private h = 0;
@@ -149,21 +153,26 @@ export class SphereView {
     this.turn = mul(about([1, 0, 0], 0.12), mul(about([0, 1, 0], -0.1), this.turn));
   }
 
-  /** Swing a tile round to face the player. */
-  face(id: number, atOnce = false) {
+  /** Swing a tile round to face the player. `exact` centers it even if it's already near the middle. */
+  face(id: number, atOnce = false, exact = false) {
     const n = turned(this.turn, this.board.level.tiles[id].n);
     const angle = Math.acos(clamp(n[2], -1, 1)), l = Math.hypot(n[0], n[1]);
     this.spin = [0, 0];
     this.swing = null;
     this.redraw();
-    if (angle < 0.35 && !atOnce) return;
+    if (angle < 0.35 && !atOnce && !exact) return;
     const axis: V3 = l < 1e-6 ? [0, 1, 0] : [n[1] / l, -n[0] / l, 0];
     if (atOnce || this.reduced.matches) this.turn = mul(about(axis, angle), this.turn);
-    else this.swing = { from: this.turn, axis, angle, at: performance.now() };
+    else this.swing = { id, from: this.turn, axis, angle, at: performance.now() };
   }
 
   /** How squarely a tile faces the player: 1 straight on, 0 at the rim, below 0 behind. */
   facing(id: number) { return turned(this.turn, this.board.level.tiles[id].n)[2]; }
+
+  /** The tile the keyboard acts on: the one in the middle, or on its way there. */
+  middle() {
+    return this.swing ? this.swing.id : this.board.level.tiles.reduce((a, b) => (this.facing(b.id) > this.facing(a.id) ? b : a)).id;
+  }
 
   /** Where a tile's center is on the page. */
   where(id: number) {
@@ -289,10 +298,16 @@ export class SphereView {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const steps: Record<string, [number, number]> = { ArrowLeft: [0.16, 0], ArrowRight: [-0.16, 0], ArrowUp: [0, 0.16], ArrowDown: [0, -0.16] };
       const step = steps[e.key], key = e.key.toLowerCase();
-      if (step) { this.swing = null; this.roll(...step); }
+      if (step) {
+        const before = this.middle();
+        this.swing = null;
+        this.spin = [0, 0];
+        this.roll(...step);
+        const now = this.middle();
+        if (now !== before) this.onMiddle(now);
+      } else if (key === 'n' || key === 'p') this.onJump(key === 'n' ? 1 : -1);
       else if (key === 'enter' || key === ' ' || key === 'f') {
-        const middle = this.board.level.tiles.reduce((a, b) => (this.facing(b.id) > this.facing(a.id) ? b : a));
-        if (this.canPlay()) this.onPress(middle.id, key === 'f' ? 'hold' : 'tap');
+        if (this.canPlay()) this.onKey(this.middle(), key === 'f' ? 'hold' : 'tap');
       } else if (key === '+' || key === '=') this.zoomBy(1.1);
       else if (key === '-') this.zoomBy(0.9);
       else return;
@@ -416,7 +431,7 @@ export class SphereView {
     const px = rad * size;
     const pulse = still ? 0.7 : 0.5 + 0.5 * Math.sin(t / 260);
     const seen = tiles.map((tile) => ({ tile, n: turned(turn, tile.n) })).filter((s) => s.n[2] > -0.3).sort((a, b) => a.n[2] - b.n[2]); // far to near
-    const cursor = this.cursor ? seen[seen.length - 1].tile.id : -1;
+    const cursor = this.cursor ? this.middle() : -1;
     const glows = this.hint ? this.hint.on : board.started || board.won ? [] : [start];
     const whys = this.hint ? this.hint.why : [];
     g.lineJoin = 'round';
@@ -447,6 +462,20 @@ export class SphereView {
       const color = css(shadeOf(top, isOpen ? 0.42 : 1));
       g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath();
       g.fillStyle = g.strokeStyle = color; g.lineWidth = px * 0.05; g.fill(); g.stroke();
+      // A restrained studio-light gradient on covered faces. Marks, revealed
+      // states and hit geometry are unchanged; no extra geometry or assets.
+      if (!isOpen && n[2] > 0.08) {
+        const screen = corners.map((v) => at(v, r));
+        const xs = screen.map(p => p[0]), ys = screen.map(p => p[1]);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        if (x1 > x0 && y1 > y0) {
+          const sheen = g.createLinearGradient(x0, y0, x1, y1);
+          sheen.addColorStop(0, 'rgba(255,255,255,.13)');
+          sheen.addColorStop(.45, 'rgba(255,255,255,.025)');
+          sheen.addColorStop(1, 'rgba(0,0,0,.075)');
+          g.fillStyle = sheen; g.fill();
+        }
+      }
       if (n[2] > 0.08) {
         this.bevel(corners.map((v) => at(v, r)), e);
         g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath(); // the tile again, for the outlines below
