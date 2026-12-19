@@ -95,10 +95,10 @@ export const LOOKS: Look[] = [
     dark: skin('#6b716a #787e76 #4d7568 #363a35 #24403a #33322e #2f3b37 #11110f', ['#9ccbbb', '#eaa985', '#bdb8e0', '#e9a0b2', '#a3cbe0', '#ece7dc'], '#d9744a', 0.42),
   },
   {
-    id: 'futuristic', name: 'Futuristic', description: 'Soft metallic glass and a quiet horizon', bloom: 'star',
-    petals: petals('#7ec8c3 #a8d8d4 #5aa8b0 #c8e8e4 #6bb8c0 #9ad0cc'),
-    light: skin('#6a9a98 #7aaba8 #4a7a82 #3a5a60 #2a4a52 #f4faf9 #e4f2f0 #b0c8c6', ['#1a5a62', '#3a7a82', '#2a6a70', '#4a8a90', '#1a4a52', '#203438'], '#2a8a90', 0.28),
-    dark: skin('#2a4a50 #3a5a60 #1a3a42 #12282e #0a1e24 #1a2e34 #12282e #080e12', ['#8ad0d0', '#a8e0dc', '#6ac0c8', '#c0e8e4', '#5ab0b8', '#e8f4f2'], '#5ad0d0', 0.36),
+    id: 'futuristic', name: 'Futuristic', description: 'Luminous glass over a quiet horizon', bloom: 'star',
+    petals: petals('#f0d48a #e8c070 #d4b060 #f8e0a0 #c8a850 #e0c878'),
+    light: skin('#8aa8c0 #9ab4c8 #c8b890 #5a7a90 #8a7040 #f8f6f0 #efe8d8 #b8c8d0', ['#2a4a5a', '#4a6a7a', '#3a5a68', '#5a7a88', '#1a3a48', '#203038'], '#c8a050', 0.22),
+    dark: skin('#3a5a70 #4a6a80 #6a5a40 #1a3040 #3a2818 #1a2830 #142028 #0a1218', ['#a8d0e0', '#c8e0e8', '#90c0d0', '#d8e8f0', '#78b0c0', '#f0f4f8'], '#e0c070', 0.32),
   },
   {
     id: 'neon', name: 'Neon', description: 'Dark glass and glowing stars', bloom: 'star',

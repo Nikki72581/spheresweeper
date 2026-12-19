@@ -180,21 +180,26 @@ h1 {
 :root[data-theme='dark'][data-look='neon'] { --celebrate: #e070ff; }
 
 :root[data-look='futuristic'] {
-  /* Soft metallic glass with a quiet horizon glow, matching the modern mockup. */
-  --scene-art: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(42, 138, 144, 0.18), transparent 60%),
-    radial-gradient(ellipse 60% 30% at 70% 20%, rgba(126, 200, 195, 0.12), transparent 70%);
-  --scene-top: #e8f4f2;
-  --scene-bottom: #d0e4e2;
+  /* Soft sci-fi landscape: warm sky fading to a quiet horizon, like Mount Olympus in the future. */
+  --scene-art:
+    radial-gradient(ellipse 90% 35% at 50% 78%, rgba(200, 176, 120, 0.22), transparent 65%),
+    radial-gradient(ellipse 70% 25% at 30% 55%, rgba(140, 170, 190, 0.18), transparent 70%),
+    radial-gradient(ellipse 60% 20% at 75% 60%, rgba(160, 180, 200, 0.14), transparent 70%),
+    linear-gradient(180deg, #f4efe6 0%, #e8e0d4 40%, #d8d0c4 70%, #c8c0b4 100%);
+  --scene-top: #f0ebe2;
+  --scene-bottom: #d8d0c4;
 }
 :root[data-theme='dark'][data-look='futuristic'] {
-  --scene-art: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(42, 138, 144, 0.22), transparent 60%),
-    radial-gradient(ellipse 60% 30% at 70% 15%, rgba(90, 180, 176, 0.14), transparent 70%);
-  --scene-top: #12282e;
-  --scene-bottom: #0a161a;
+  --scene-art:
+    radial-gradient(ellipse 90% 30% at 50% 75%, rgba(180, 150, 90, 0.18), transparent 65%),
+    radial-gradient(ellipse 70% 22% at 25% 50%, rgba(80, 110, 140, 0.16), transparent 70%),
+    linear-gradient(180deg, #1a2430 0%, #121c28 45%, #0e1620 75%, #0a1018 100%);
+  --scene-top: #1a2430;
+  --scene-bottom: #0a1018;
 }
 
-:root[data-look='futuristic'] { --celebrate: #2a8a90; }
-:root[data-theme='dark'][data-look='futuristic'] { --celebrate: #5ad0d0; }
+:root[data-look='futuristic'] { --celebrate: #c8a050; }
+:root[data-theme='dark'][data-look='futuristic'] { --celebrate: #e0c070; }
 
 
 .done-card[data-tier] { position: relative; overflow: hidden; animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -977,8 +982,8 @@ h1 {
 :root[data-theme='dark'][data-look='zen'] { --ch-action: #a8c4b4; --ch-on-action: #141816; }
 :root[data-look='neon'] { --ch-action: #9b4dff; --ch-on-action: #faf8ff; }
 :root[data-theme='dark'][data-look='neon'] { --ch-action: #c084ff; --ch-on-action: #0e0a18; }
-:root[data-look='futuristic'] { --ch-action: #2a8a90; --ch-on-action: #f4faf9; }
-:root[data-theme='dark'][data-look='futuristic'] { --ch-action: #5ad0d0; --ch-on-action: #0a161a; }
+:root[data-look='futuristic'] { --ch-action: #c8a050; --ch-on-action: #1a1408; }
+:root[data-theme='dark'][data-look='futuristic'] { --ch-action: #e0c070; --ch-on-action: #0e0a06; }
 
 
 /* Ensure classic already-modernized values still win where intended */
@@ -988,3 +993,21 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .icon-btn, .menu-btn, .seg button, .reset-view, .undo-btn { transition: none; }
 }
+
+/* Futuristic halo: soft luminous ring behind the sphere */
+:root[data-look='futuristic'] .stage::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 48%;
+  width: 72%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 220, 160, 0.35) 0%, rgba(200, 180, 120, 0.18) 30%, transparent 65%);
+  filter: blur(18px);
+  pointer-events: none;
+  z-index: 0;
+}
+:root[data-theme='dark'][data-look='futuristic'] .stage::before {
+  background: radial-gradient(circle, rgba(200, 170, 100, 0.28) 0%, rgba(140, 120, 70, 0.14) 35%, transparent 68%);
+}
+:root[data-look='futuristic'] #scene { position: relative; z-index: 1; }
