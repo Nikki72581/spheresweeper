@@ -179,6 +179,24 @@ h1 {
 :root[data-look='neon'] { --celebrate: #9b3fd6; }
 :root[data-theme='dark'][data-look='neon'] { --celebrate: #e070ff; }
 
+:root[data-look='futuristic'] {
+  /* Soft metallic glass with a quiet horizon glow, matching the modern mockup. */
+  --scene-art: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(42, 138, 144, 0.18), transparent 60%),
+    radial-gradient(ellipse 60% 30% at 70% 20%, rgba(126, 200, 195, 0.12), transparent 70%);
+  --scene-top: #e8f4f2;
+  --scene-bottom: #d0e4e2;
+}
+:root[data-theme='dark'][data-look='futuristic'] {
+  --scene-art: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(42, 138, 144, 0.22), transparent 60%),
+    radial-gradient(ellipse 60% 30% at 70% 15%, rgba(90, 180, 176, 0.14), transparent 70%);
+  --scene-top: #12282e;
+  --scene-bottom: #0a161a;
+}
+
+:root[data-look='futuristic'] { --celebrate: #2a8a90; }
+:root[data-theme='dark'][data-look='futuristic'] { --celebrate: #5ad0d0; }
+
+
 .done-card[data-tier] { position: relative; overflow: hidden; animation: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .done-card[data-tier] > * { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .done-card[data-tier] > :nth-child(2) { animation-delay: 0.08s; }
@@ -417,6 +435,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .look-winter { --prev-top: light-dark(#f1f6f8, #20282d); --prev-bottom: light-dark(#e0ebef, #161c20); }
 .look-zen { --prev-top: light-dark(#f5f0e6, #282622); --prev-bottom: light-dark(#e9e1d2, #1b1a17); }
 .look-neon { --prev-top: light-dark(#f1edfc, #1a1530); --prev-bottom: light-dark(#e0d8f6, #0d0b19); }
+.look-futuristic { --prev-art: radial-gradient(ellipse 80% 50% at 50% 80%, rgba(42,138,144,0.25), transparent 60%), radial-gradient(ellipse 50% 30% at 60% 20%, rgba(126,200,195,0.2), transparent 70%); }
+
 
 /* ---------- UI/UX pass: touch targets, readability, settings layout ---------- */
 
@@ -957,6 +977,9 @@ h1 {
 :root[data-theme='dark'][data-look='zen'] { --ch-action: #a8c4b4; --ch-on-action: #141816; }
 :root[data-look='neon'] { --ch-action: #9b4dff; --ch-on-action: #faf8ff; }
 :root[data-theme='dark'][data-look='neon'] { --ch-action: #c084ff; --ch-on-action: #0e0a18; }
+:root[data-look='futuristic'] { --ch-action: #2a8a90; --ch-on-action: #f4faf9; }
+:root[data-theme='dark'][data-look='futuristic'] { --ch-action: #5ad0d0; --ch-on-action: #0a161a; }
+
 
 /* Ensure classic already-modernized values still win where intended */
 :root[data-look='classic'] { --ch-action: #285b53; --ch-on-action: #fffdf7; }

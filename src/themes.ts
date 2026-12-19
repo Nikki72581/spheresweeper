@@ -9,7 +9,7 @@ import type { BloomKind } from './art';
  * To restyle a theme, change its colors here. To redraw a flag, mine or bloom,
  * see art.ts.
  */
-export type LookId = 'classic' | 'garden' | 'candy' | 'cabin' | 'winter' | 'zen' | 'neon';
+export type LookId = 'classic' | 'garden' | 'candy' | 'cabin' | 'winter' | 'zen' | 'neon' | 'futuristic';
 export type RGB = [number, number, number];
 
 export interface Skin {
@@ -93,6 +93,12 @@ export const LOOKS: Look[] = [
     petals: petals('#f3c6cf #fbeee6 #e7a9b8 #f7dcd2 #f3c6cf #fbeee6'),
     light: skin('#a3a89f #b0b4aa #6f9488 #6d726a #3f6055 #fbf9f3 #e6efe9 #c4bfb1', ['#2f5d52', '#a0522d', '#5b5780', '#8f3f55', '#3f6f8a', '#33322e'], '#b4562b', 0.32),
     dark: skin('#6b716a #787e76 #4d7568 #363a35 #24403a #33322e #2f3b37 #11110f', ['#9ccbbb', '#eaa985', '#bdb8e0', '#e9a0b2', '#a3cbe0', '#ece7dc'], '#d9744a', 0.42),
+  },
+  {
+    id: 'futuristic', name: 'Futuristic', description: 'Soft metallic glass and a quiet horizon', bloom: 'star',
+    petals: petals('#7ec8c3 #a8d8d4 #5aa8b0 #c8e8e4 #6bb8c0 #9ad0cc'),
+    light: skin('#6a9a98 #7aaba8 #4a7a82 #3a5a60 #2a4a52 #f4faf9 #e4f2f0 #b0c8c6', ['#1a5a62', '#3a7a82', '#2a6a70', '#4a8a90', '#1a4a52', '#203438'], '#2a8a90', 0.28),
+    dark: skin('#2a4a50 #3a5a60 #1a3a42 #12282e #0a1e24 #1a2e34 #12282e #080e12', ['#8ad0d0', '#a8e0dc', '#6ac0c8', '#c0e8e4', '#5ab0b8', '#e8f4f2'], '#5ad0d0', 0.36),
   },
   {
     id: 'neon', name: 'Neon', description: 'Dark glass and glowing stars', bloom: 'star',
