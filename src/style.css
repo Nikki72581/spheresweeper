@@ -180,20 +180,13 @@ h1 {
 :root[data-theme='dark'][data-look='neon'] { --celebrate: #e070ff; }
 
 :root[data-look='futuristic'] {
-  /* Soft sci-fi landscape: warm sky fading to a quiet horizon, like Mount Olympus in the future. */
-  --scene-art:
-    radial-gradient(ellipse 90% 35% at 50% 78%, rgba(200, 176, 120, 0.22), transparent 65%),
-    radial-gradient(ellipse 70% 25% at 30% 55%, rgba(140, 170, 190, 0.18), transparent 70%),
-    radial-gradient(ellipse 60% 20% at 75% 60%, rgba(160, 180, 200, 0.14), transparent 70%),
-    linear-gradient(180deg, #f4efe6 0%, #e8e0d4 40%, #d8d0c4 70%, #c8c0b4 100%);
+  /* Landscape scenery: distant mountains over quiet water. */
+  --scene-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20700%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23f6f1e8%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23e8e0d4%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2270%25%22%20stop-color%3D%22%23d4cfc4%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c8c2b6%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22water%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23c8d0d4%22%20stop-opacity%3D%220.6%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23b0bcc4%22%20stop-opacity%3D%220.3%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22700%22%20fill%3D%22url%28%23sky%29%22%2F%3E%0A%20%20%3C%21--%20distant%20mountains%20--%3E%0A%20%20%3Cpath%20d%3D%22M0%20320%20L60%20260%20L110%20290%20L170%20220%20L230%20270%20L290%20200%20L350%20250%20L400%20230%20L400%20420%20L0%20420%20Z%22%20fill%3D%22%23c8c0b4%22%20opacity%3D%220.7%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M0%20340%20L80%20280%20L140%20310%20L200%20250%20L260%20290%20L320%20240%20L400%20280%20L400%20450%20L0%20450%20Z%22%20fill%3D%22%23b8b0a4%22%20opacity%3D%220.55%22%2F%3E%0A%20%20%3C%21--%20water%20--%3E%0A%20%20%3Crect%20y%3D%22420%22%20width%3D%22400%22%20height%3D%22280%22%20fill%3D%22url%28%23water%29%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M0%20430%20Q100%20425%20200%20432%20T400%20428%22%20fill%3D%22none%22%20stroke%3D%22%23d8e0e4%22%20stroke-width%3D%221.5%22%20opacity%3D%220.4%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M0%20460%20Q100%20455%20200%20462%20T400%20458%22%20fill%3D%22none%22%20stroke%3D%22%23d8e0e4%22%20stroke-width%3D%221%22%20opacity%3D%220.25%22%2F%3E%0A%20%20%3C%21--%20foreground%20rocks%20--%3E%0A%20%20%3Cpath%20d%3D%22M-20%20620%20Q40%20580%2090%20610%20Q140%20640%20200%20600%20Q260%20560%20320%20600%20Q370%20630%20420%20590%20L420%20720%20L-20%20720%20Z%22%20fill%3D%22%23a8a098%22%20opacity%3D%220.35%22%2F%3E%0A%3C%2Fsvg%3E");
   --scene-top: #f0ebe2;
   --scene-bottom: #d8d0c4;
 }
 :root[data-theme='dark'][data-look='futuristic'] {
-  --scene-art:
-    radial-gradient(ellipse 90% 30% at 50% 75%, rgba(180, 150, 90, 0.18), transparent 65%),
-    radial-gradient(ellipse 70% 22% at 25% 50%, rgba(80, 110, 140, 0.16), transparent 70%),
-    linear-gradient(180deg, #1a2430 0%, #121c28 45%, #0e1620 75%, #0a1018 100%);
+  --scene-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20700%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231a2430%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23121c28%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%230a1018%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22700%22%20fill%3D%22url%28%23sky%29%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M0%20320%20L60%20260%20L110%20290%20L170%20220%20L230%20270%20L290%20200%20L350%20250%20L400%20230%20L400%20420%20L0%20420%20Z%22%20fill%3D%22%232a3440%22%20opacity%3D%220.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M0%20340%20L80%20280%20L140%20310%20L200%20250%20L260%20290%20L320%20240%20L400%20280%20L400%20450%20L0%20450%20Z%22%20fill%3D%22%231e2834%22%20opacity%3D%220.5%22%2F%3E%0A%20%20%3Crect%20y%3D%22420%22%20width%3D%22400%22%20height%3D%22280%22%20fill%3D%22%230e1620%22%20opacity%3D%220.7%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M-20%20620%20Q40%20580%2090%20610%20Q140%20640%20200%20600%20Q260%20560%20320%20600%20Q370%20630%20420%20590%20L420%20720%20L-20%20720%20Z%22%20fill%3D%22%231a2028%22%20opacity%3D%220.4%22%2F%3E%0A%3C%2Fsvg%3E");
   --scene-top: #1a2430;
   --scene-bottom: #0a1018;
 }
@@ -1011,3 +1004,10 @@ h1 {
   background: radial-gradient(circle, rgba(200, 170, 100, 0.28) 0%, rgba(140, 120, 70, 0.14) 35%, transparent 68%);
 }
 :root[data-look='futuristic'] #scene { position: relative; z-index: 1; }
+
+/* Futuristic: ensure the landscape shows through the card */
+:root[data-look='futuristic'] .card {
+  background:
+    var(--scene-art) center / cover no-repeat,
+    linear-gradient(180deg, var(--scene-top), var(--scene-bottom));
+}
