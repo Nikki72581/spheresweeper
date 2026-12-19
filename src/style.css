@@ -765,3 +765,203 @@ h1,.menu-title{font-weight:650;letter-spacing:-.035em;margin-right:0}
 :root .undo-btn:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 45%, transparent); }
 /* Restart and New game share the last row, which keeps its height when they're hidden, so nothing above it moves. */
 .menu-reset { min-height: 44px; }
+
+/* ---------- Modern theme chrome (v2) ----------
+   Applies a quieter, atmospheric UI treatment across every theme.
+   Theme identity (tile colors, blooms, scenery, numbers) is unchanged.
+   Only the surrounding chrome, hierarchy, and materials are modernized. */
+
+:root {
+  --ch-radius: 14px;
+  --ch-radius-sm: 10px;
+  --ch-shadow: 0 8px 24px rgba(20, 40, 50, 0.08);
+  --ch-shadow-strong: 0 16px 40px rgba(20, 40, 50, 0.12);
+}
+
+/* Softer card surface */
+.card {
+  border-radius: 20px;
+  box-shadow: var(--ch-shadow-strong);
+}
+
+@media (max-width: 480px), (max-height: 780px) {
+  .card { border-radius: 0; box-shadow: none; }
+}
+
+/* Quieter header */
+h1 {
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  font-size: 28px;
+}
+.sub {
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+/* Softer icon buttons */
+.icon-btn {
+  border-radius: 12px;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.icon-btn:active { transform: scale(0.96); }
+
+/* Progress row — lighter and more integrated */
+.progress {
+  width: 88%;
+  margin-top: 12px;
+  gap: 12px;
+}
+.bar {
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.bar-fill {
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, white));
+  border-radius: 4px;
+}
+.heart {
+  width: 16px;
+  height: 16px;
+}
+.heart path { fill: var(--accent); }
+
+/* Stage controls — softer floating buttons */
+.reset-view,
+.undo-btn,
+.find-spot {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--frame) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* OPEN / FLAG control — clearer active state */
+.tap-mode .seg {
+  border-radius: 12px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--frame) 90%, transparent);
+  border: 1px solid var(--line);
+}
+.tap-mode .seg button {
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tap-mode .seg button.on {
+  background: var(--ch-action, var(--accent));
+  color: var(--ch-on-action, white);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ch-action, var(--accent)) 30%, transparent);
+}
+
+/* Menu — more breathing room and softer materials */
+.menu {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.menu-logo {
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1), 0 0 0 1px var(--line);
+}
+.menu-title {
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.menu-btn {
+  border-radius: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.menu-btn.primary {
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ch-action, var(--accent)) 25%, transparent);
+}
+.menu-btn:active { transform: scale(0.98); }
+
+/* Settings list — cleaner separators */
+.setting {
+  padding: 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.setting-label {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.seg {
+  border-radius: 10px;
+}
+.seg button {
+  border-radius: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.seg button.on {
+  background: var(--ch-action, var(--accent));
+  color: var(--ch-on-action, white);
+}
+
+/* Theme picker cards — slightly softer */
+.look-card,
+.palette {
+  border-radius: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.look-card.on,
+.palette.on {
+  border-color: var(--ch-action, var(--accent));
+  box-shadow: 0 0 0 1px var(--ch-action, var(--accent));
+}
+
+/* Completion card */
+.done-card {
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+}
+.done-card h2 {
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+.done-card button {
+  border-radius: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Hint text — quieter */
+.hint {
+  font-weight: 450;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+
+/* Per-theme accent tuning so the modern chrome still feels of the theme.
+   Scenery and sphere colors remain untouched. */
+:root[data-look='garden'] { --ch-action: #5a8a42; --ch-on-action: #fbfaf0; }
+:root[data-theme='dark'][data-look='garden'] { --ch-action: #a8d48a; --ch-on-action: #1a2216; }
+:root[data-look='candy'] { --ch-action: #d45a7a; --ch-on-action: #fffafb; }
+:root[data-theme='dark'][data-look='candy'] { --ch-action: #f08aa8; --ch-on-action: #2a1520; }
+:root[data-look='cabin'] { --ch-action: #b06a32; --ch-on-action: #fbf6ef; }
+:root[data-theme='dark'][data-look='cabin'] { --ch-action: #e0a060; --ch-on-action: #1c140e; }
+:root[data-look='winter'] { --ch-action: #4a8aaa; --ch-on-action: #f8fbfc; }
+:root[data-theme='dark'][data-look='winter'] { --ch-action: #8fc4dc; --ch-on-action: #0e1a22; }
+:root[data-look='zen'] { --ch-action: #6a8a78; --ch-on-action: #faf8f4; }
+:root[data-theme='dark'][data-look='zen'] { --ch-action: #a8c4b4; --ch-on-action: #141816; }
+:root[data-look='neon'] { --ch-action: #9b4dff; --ch-on-action: #faf8ff; }
+:root[data-theme='dark'][data-look='neon'] { --ch-action: #c084ff; --ch-on-action: #0e0a18; }
+
+/* Ensure classic already-modernized values still win where intended */
+:root[data-look='classic'] { --ch-action: #285b53; --ch-on-action: #fffdf7; }
+:root[data-theme='dark'][data-look='classic'] { --ch-action: #b8ddce; --ch-on-action: #142c35; }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn, .menu-btn, .seg button, .reset-view, .undo-btn { transition: none; }
+}
