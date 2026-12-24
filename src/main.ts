@@ -477,13 +477,14 @@ class Game {
       this.refreshCompletions();
       this.completed.add(this.dailyDay);
       store.set('daily.v1.completed', [...this.completed].sort());
+      cozyLevelDone(0, 'daily');
       const stats = dailyStats([...this.completed]), day = this.dailyDay;
       this.doneTimer = window.setTimeout(() => this.showDone('DAILY · COMPLETE', 'A moment of calm',
         `${dayName(day)} · ${stats.current} day streak. The next sphere arrives at ${nextDailyTime()}.`, 'BACK TO MENU',
         () => { this.loadModeProgress(); this.openMenu(); }, { tier }), delay);
     } else {
       store.write(`${this.run()}level`, String(number + 1));
-      cozyLevelDone(number, this.mode);
+      cozyLevelDone(number, this.mode, this.practiceTier);
       let eyebrow = this.mode === 'zen' ? 'ZEN · COMPLETE' : `${difficulty.toUpperCase()} · COMPLETE`;
       let text = `All ${mines} mines are in bloom.`;
       if (result) {
