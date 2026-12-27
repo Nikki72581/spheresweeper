@@ -1,4 +1,6 @@
-import { NUMBER_FONT, drawBloom, drawFlag, drawMine, drawNumber } from './art.ts';
+import { FLAG_FOOT, NUMBER_FONT, PLAIN_FONT, drawBloom, drawBurst, drawFlag, drawFlagPicture, drawFlagShadow, drawFlower, drawMine, drawNumber, drawPlainNumber, picture } from './art.ts';
+import { Ball } from './ball.ts';
+import type { TileState } from './ball.ts';
 import { RING_MS } from './feedback.ts';
 import type { Level } from './level.ts';
 import type { Tier } from './rewards.ts';
@@ -72,6 +74,7 @@ export class SphereView {
   onJump: (way: 1 | -1) => void = () => {};
 
   private g: CanvasRenderingContext2D;
+  private ball = new Ball();
   private turn: Matrix = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   private spin = [0, 0];
   private zoom = 1;
@@ -100,6 +103,8 @@ export class SphereView {
   constructor(private canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d')!;
     this.listen();
+    this.ball.onChange = () => this.redraw();
+    document.fonts?.load(PLAIN_FONT).then(() => this.redraw()).catch(() => { /* falls back to the system's font */ });
     document.fonts?.load(NUMBER_FONT).then(() => this.redraw()).catch(() => { /* falls back to a system serif */ });
     const loop = () => { this.frame(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -440,24 +445,39 @@ export class SphereView {
     if (this.flagsFor !== board.level) { this.flagsFor = board.level; this.flagAt.clear(); board.flag.forEach((on, i) => on && this.flagAt.set(i, 0)); }
     board.flag.forEach((on, i) => { if (!on) this.flagAt.delete(i); else if (!this.flagAt.has(i)) this.flagAt.set(i, t); });
 
+    // The finished themes: the graphics chip draws the tiles, and only the marks are drawn here.
+    const art = look.art, solid = art !== undefined && this.ball.ready(art);
+    const opening = (i: number) => {
+      const k = board.open[i] ? clamp((t - this.openAt[i]) / 300, 0, 1) : 0;
+      return still ? Number(board.open[i]) : k * k * (3 - 2 * k);
+    };
+    if (solid) {
+      const states = tiles.map((tile): TileState => ({ open: opening(tile.id), glow: glows.includes(tile.id) ? 1 : 0, mark: tile.id === cursor ? 2 : whys.includes(tile.id) ? 1 : 0 }));
+      const scale = this.canvas.width / w, middle = h * this.rise;
+      this.ball.draw(tiles, states, turn, art, this.dark, pulse, EYE, { x: cx * scale, y: middle * scale, focal: f * scale }, this.canvas.width, this.canvas.height);
+      g.drawImage(this.ball.canvas, 0, cy - middle, w, h);
+    }
+
+    const small = clamp(1.16 - size * 0.9, 0.62, 0.96); // marks take up less of a big tile
+    const standing: (() => void)[] = []; // flags stand up in front of the numbers near them
     let behind = true; // tiles past the rim go behind the ball
     for (const { tile, n } of seen) {
-      if (behind && n[2] > 0.06) { ball(); behind = false; }
+      if (behind && n[2] > 0.06) { if (!solid) ball(); behind = false; }
       const i = tile.id, isOpen = board.open[i], pent = tile.near.length === 5;
-      const k = isOpen ? clamp((t - this.openAt[i]) / 300, 0, 1) : 0;
-      const e = still ? Number(isOpen) : k * k * (3 - 2 * k); // 0 covered, 1 open
+      const e = opening(i); // 0 covered, 1 open
       const r = 1 - (1 - SUNK) * e;
       const corners = tile.corners.map((v) => turned(turn, [v[0] + (tile.n[0] - v[0]) * 0.085, v[1] + (tile.n[1] - v[1]) * 0.085, v[2] + (tile.n[2] - v[2]) * 0.085]));
       const light = Math.max(0, n[0] * -0.42 + n[1] * 0.55 + n[2] * 0.72);
       const shadeOf = (c: RGB, amount = 1) => (light > 0.75 ? mix(c, lit, (light - 0.75) * 0.75 * amount) : mix(c, dim, (0.75 - light) * skin.shade * 1.5 * amount));
 
-      if (e < 1) { // the edge of a raised tile
+      if (e < 1 && !solid) { // the edge of a raised tile
         g.fillStyle = css(shadeOf(pent ? skin.pentSide : skin.side));
         corners.forEach((v, j) => {
           const next = corners[(j + 1) % corners.length];
           g.beginPath(); g.moveTo(...at(v, SUNK)); g.lineTo(...at(next, SUNK)); g.lineTo(...at(next, r)); g.lineTo(...at(v, r)); g.closePath(); g.fill();
         });
       }
+      if (!solid) {
       const top = mix(pent ? skin.pent : (i * 7) % 3 ? skin.tile : skin.tile2, pent ? skin.openPent : skin.open, e);
       const color = css(shadeOf(top, isOpen ? 0.42 : 1));
       g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath();
@@ -482,6 +502,7 @@ export class SphereView {
       }
       if (glows.includes(i)) { g.fillStyle = `rgba(255,244,205,${0.25 + 0.5 * pulse})`; g.fill(); g.strokeStyle = GLOW; g.lineWidth = px * 0.07; g.stroke(); }
       if (whys.includes(i) || i === cursor) { g.strokeStyle = i === cursor ? '#d16942' : '#eba65d'; g.lineWidth = px * 0.085; g.stroke(); }
+      }
 
       // Artwork lies on the tile, turned so it always reads upright.
       const bloom = board.won && mine[i];
@@ -494,14 +515,35 @@ export class SphereView {
       g.save();
       g.transform(right[0] * z, -right[1] * z, -up[0] * z, up[1] * z, ox, oy);
       g.globalAlpha = show;
-      if (bloom) drawBloom(g, look.bloom, i, clamp((t - this.bloomAt - ((i * 37) % 22) * 90) / 900, 0, 1), look.petals);
-      else if (board.hit[i]) drawMine(g, skin.flag, still ? 1 : clamp((t - this.openAt[i]) / 520, 0, 1));
-      else if (board.flag[i]) drawFlag(g, skin.flag, still ? 1 : clamp((t - (this.flagAt.get(i) ?? 0)) / 260, 0, 1));
+      const grown = clamp((t - this.bloomAt - ((i * 37) % 22) * 90) / 900, 0, 1), planted = still ? 1 : clamp((t - (this.flagAt.get(i) ?? 0)) / 260, 0, 1);
+      const flower = bloom && art && look.blooms ? picture(look.blooms[i % look.blooms.length], () => this.redraw()) : null;
+      const pennant = !bloom && !board.hit[i] && board.flag[i] && art ? picture('flag', () => this.redraw()) : null;
+      if (flower) drawFlower(g, flower, i, grown);
+      else if (bloom) drawBloom(g, look.bloom, i, grown, look.petals);
+      else if (board.hit[i]) {
+        const k = still ? 1 : clamp((t - this.openAt[i]) / 520, 0, 1), burst = art && look.burst ? picture(look.burst, () => this.redraw()) : null;
+        if (burst) drawBurst(g, burst, i, k, this.dark);
+        else drawMine(g, skin.flag, k);
+      }
+      else if (pennant) {
+        drawFlagShadow(g, planted);
+        // Its foot stays on the tile, however far that is turned; the pole stands straight up.
+        const [fx, fy] = FLAG_FOOT;
+        standing.push(() => {
+          g.save();
+          g.translate(ox + (right[0] * fx - up[0] * fy) * z, oy + (up[1] * fy - right[1] * fx) * z); g.scale(z, z);
+          g.globalAlpha = clamp((n[2] - 0.3) * 8, 0, 1);
+          drawFlagPicture(g, pennant, planted);
+          g.restore();
+        });
+      } else if (board.flag[i]) drawFlag(g, skin.flag, planted);
+      else if (num[i] && art) drawPlainNumber(g, num[i], nums[num[i] - 1], this.dark, small / 0.86);
       else if (num[i]) drawNumber(g, num[i], nums[num[i] - 1]);
       g.restore();
     }
 
-    this.softLight(cx, cy, rad);
+    for (const flag of standing) flag();
+    if (!solid) this.softLight(cx, cy, rad);
 
     for (const p of this.petals) {
       if (p.life < 0) continue;

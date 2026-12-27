@@ -12,6 +12,78 @@ const WHITE: RGB = [255, 255, 255];
 const PLUM: RGB = [60, 30, 40];
 export const NUMBER_FONT = '700 62px "Source Serif 4", "Times New Roman", serif';
 
+/** The clear, plain numbers on a finished theme, pressed a little into the tile. */
+export const PLAIN_FONT = '640 60px "Cozy Manrope", system-ui, sans-serif';
+/** `scale` makes them smaller where the tiles are big, so a small sphere isn't all numbers. */
+export function drawPlainNumber(g: Pen, n: number, color: RGB, dark: boolean, scale: number) {
+  g.scale(scale, scale);
+  g.font = PLAIN_FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  const text = String(n);
+  g.fillStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.9)'; g.fillText(text, 0, dark ? 20.4 : 22.8);
+  g.fillStyle = css(mix(color, dark ? WHITE : [20, 12, 10], dark ? 0.3 : 0.4)); g.fillText(text, 0, 21);
+  g.fillStyle = css(color); g.fillText(text, 0, 21.6);
+}
+
+/** Pictures from public/art, loaded the first time they're asked for. Null until one has arrived. */
+const pictures = new Map<string, HTMLImageElement>();
+export function picture(name: string, arrived: () => void) {
+  let image = pictures.get(name);
+  if (!image) {
+    pictures.set(name, image = new Image());
+    image.onload = arrived;
+    image.src = `${import.meta.env.BASE_URL}art/${name}.webp`;
+  }
+  return image.complete && image.naturalWidth ? image : null;
+}
+const spring = (k: number) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // a small overshoot as it lands
+
+/** The shadow a standing flag throws across its tile, from the light at the top left. */
+export function drawFlagShadow(g: Pen, k: number) {
+  if (k <= 0) return;
+  g.globalAlpha *= Math.min(1, k * 1.4);
+  g.fillStyle = 'rgba(16,20,10,.13)';
+  for (const w of [9, 6, 3.5]) {
+    g.beginPath(); g.ellipse(-9, 31, 9 + w * 0.5, 4 + w * 0.3, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(-10 - w / 2, 30); g.lineTo(20, 10 - w / 2); g.lineTo(40, 11); g.lineTo(22, 23 + w / 2); g.lineTo(-8, 33 + w / 3); g.closePath(); g.fill();
+  }
+}
+/** Where the modelled flag stands on its tile. */
+export const FLAG_FOOT = [-9, 32] as const;
+/** The modelled flag, drawn up from its foot. It stands up, so it isn't tilted with its tile. */
+export function drawFlagPicture(g: Pen, image: HTMLImageElement, k: number) {
+  if (k <= 0) return;
+  const e = spring(k);
+  g.scale(0.7 + 0.3 * e, e);
+  g.drawImage(image, -20, -88, 72, 90);
+}
+/** A modelled opened mine: earth thrown up round a flower that withered. `k` runs 0 to 1 as it bursts. */
+export function drawBurst(g: Pen, image: HTMLImageElement, i: number, k: number, dark: boolean) {
+  if (k <= 0) return;
+  const e = spring(k), heat = dark ? '255,150,90' : '196,72,36';
+  const glow = g.createRadialGradient(0, 0, 18, 0, 0, 50); // keeps the dark earth clear of a dark tile
+  glow.addColorStop(0, `rgba(${heat},${(dark ? 0.5 : 0.34) * Math.min(1, k * 2)})`); glow.addColorStop(1, `rgba(${heat},0)`);
+  g.fillStyle = glow; g.beginPath(); g.arc(0, 0, 50, 0, 7); g.fill();
+  g.rotate(i * 2.4);
+  if (k < 1) for (let p = 0; p < 16; p++) { // crumbs flying out
+    const a = p * 2.4 + i, far = (18 + (p * 37) % 34) * Math.sqrt(k);
+    g.fillStyle = `rgba(74,50,34,${((1 - k) * 0.9).toFixed(3)})`;
+    g.beginPath(); g.arc(Math.cos(a) * far, Math.sin(a) * far, 1.6 + (p % 3), 0, 7); g.fill();
+  }
+  g.scale(e, e); g.globalAlpha *= Math.min(1, k * 3);
+  g.shadowColor = 'rgba(16,14,8,.35)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+  g.drawImage(image, -45, -45, 90, 90);
+}
+/** A modelled flower, opening. */
+export function drawFlower(g: Pen, image: HTMLImageElement, i: number, k: number) {
+  if (k <= 0) return;
+  const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
+  g.scale(e, e); g.rotate(i + (1 - k) * -1.2);
+  g.shadowColor = 'rgba(16,20,10,.45)'; g.shadowBlur = 5; g.shadowOffsetY = 3;
+  g.drawImage(image, -44, -44, 88, 88);
+}
+
 export function drawNumber(g: Pen, n: number, color: RGB) {
   g.fillStyle = css(color);
   g.font = NUMBER_FONT;

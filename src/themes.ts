@@ -1,4 +1,5 @@
 import type { BloomKind } from './art';
+import type { Material } from './ball';
 
 /**
  * A theme bundles the whole look into one choice: the tiles, the numbers, what
@@ -37,6 +38,12 @@ export interface Look {
   bloom: BloomKind;
   /** Colors of the blooms and drifting motes. */
   petals: RGB[];
+  /** The finished artwork: a 3D sphere, a modelled flag and bolder numbers. */
+  art?: Material;
+  /** Pictures of what the mines turn into, when there is `art`. */
+  blooms?: string[];
+  /** The picture of an opened mine, when there is `art`. */
+  burst?: string;
   light: Skin;
   dark: Skin;
 }
@@ -65,10 +72,17 @@ export const LOOKS: Look[] = [
     dark: skin('#5f9488 #6ea295 #d8944c #2c4d46 #7d4d20 #3b352e #54432e #15130f', DARK_NUMS, '#d9623f', 0.42),
   },
   {
-    id: 'garden', name: 'Garden', description: 'A leafy hedge full of daisies', bloom: 'daisy',
+    id: 'garden', name: 'Garden', description: 'Leaves that open into daisies', bloom: 'daisy',
     petals: petals('#fffaf0 #f4e2a6 #f2a2b4 #fffaf0 #c98ad6 #f0c24f'),
-    light: skin('#7aa25f #8bb06c #e0b54a #4a6b38 #93702a #fbfaec #f7ebbf #b9c19a', ['#3d6b2c', '#b4562b', '#7a4fa0', '#b03a5b', '#2d5f85', '#3c3a36'], '#d6553f', 0.34),
-    dark: skin('#55793f #63884b #c29a3a #2b4220 #6f5420 #2f352a #4a432a #10130d', ['#b5d99a', '#f0a777', '#cdb0ea', '#f29db3', '#9cc6e6', '#ece3d6'], '#e2674f', 0.42),
+    blooms: ['garden/daisy', 'garden/daisy', 'garden/daisy-2'],
+    burst: 'garden/withered',
+    art: {
+      cover: 'garden/leaf', relief: 'garden/leaf-relief', patch: 0.98, depth: 0.45, gloss: 0.16,
+      light: { hex: '#ffffff', hex2: '#ecf5e4', pent: '#e2b047', side: '#3f6321', pentSide: '#93692a', open: '#f1ecdf', openPent: '#f3e3b8', core: '#33501c', ambient: 0.5, sun: 0.86, line: 0.42 },
+      dark: { hex: '#e6eee2', hex2: '#d6e2d2', pent: '#cf9c38', side: '#25401a', pentSide: '#6a4a1c', open: '#35463a', openPent: '#4d4a2f', core: '#101d10', ambient: 0.4, sun: 0.8, line: 0.6 },
+    },
+    light: skin('#7aa25f #8bb06c #e0b54a #4a6b38 #93702a #f1ecdf #f3e3b8 #b9c19a', ['#1f5a2b', '#b9540f', '#63358f', '#a92c50', '#1f5a86', '#33312d'], '#d6553f', 0.34),
+    dark: skin('#55793f #63884b #c29a3a #2b4220 #6f5420 #35463a #4d4a2f #10130d', ['#a9dc92', '#f5aa78', '#d3b4f0', '#f7a3b9', '#a0cdee', '#f0e8dc'], '#e2674f', 0.42),
   },
   {
     id: 'candy', name: 'Candy Shop', description: 'Pink icing with swirled sweets', bloom: 'candy',
