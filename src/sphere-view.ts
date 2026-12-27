@@ -552,27 +552,3 @@ export class SphereView {
     }
   }
 }
-
-/** A small still for the theme picker: a covered tile, an open number and a bloom. */
-export function drawPreview(canvas: HTMLCanvasElement, look: Look, dark: boolean) {
-  const g = canvas.getContext('2d')!, skin = look[dark ? 'dark' : 'light'];
-  const w = canvas.width, h = canvas.height;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, w, h);
-  const r = h * 0.3;
-  const tile = (x: number, sides: number, top: RGB, side: RGB | null, art: () => void) => {
-    const shape = (y: number, fill: RGB) => {
-      g.beginPath();
-      for (let j = 0; j < sides; j++) { const a = (j / sides) * 2 * Math.PI - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-      g.closePath(); g.fillStyle = g.strokeStyle = css(fill); g.lineWidth = r * 0.12; g.lineJoin = 'round'; g.fill(); g.stroke();
-    };
-    const y = h * 0.5;
-    if (side) shape(y + r * 0.16, side);
-    shape(side ? y - r * 0.04 : y + r * 0.1, top);
-    g.save(); g.translate(x, y); g.scale(r / 54, r / 54); art(); g.restore();
-  };
-  const gap = r * 1.95;
-  tile(w / 2 - gap, 6, skin.open, null, () => drawNumber(g, 2, skin.nums[1]));
-  tile(w / 2, 6, skin.tile, skin.side, () => drawBloom(g, look.bloom, 0, 1, look.petals));
-  tile(w / 2 + gap, 5, skin.pent, skin.pentSide, () => drawFlag(g, skin.flag));
-}
