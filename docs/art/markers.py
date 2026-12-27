@@ -9,6 +9,7 @@ garden/withered.webp            an opened mine
 classic/flower-1 to 3, torn     the same for Classic Paper
 cabin/leaf-1 to 3, splintered   the same for Woodland Cabin
 winter/flake-1 to 3, cracked    the same for Winter Frost
+candy/swirl-1, swirl-2, wrapped, burnt   the same for Candy Shop
 """
 import bpy, math, random, sys, tempfile, os
 from mathutils import Vector
@@ -289,9 +290,9 @@ def flake(name, color, edge, arms, plate, seed):
         for p in o.data.polygons: p.use_smooth = False
     shoot(s, name, 224, 224)
 
-def cracked():
-    s = fresh(512, 512, 2.12, True); random.seed(8)
-    water, ice, pale, line = paint('#123a58', .12), paint('#8fbfd9', .3), paint('#c9e2ee', .35), paint('#6fa3c0', .5)
+def cracked(name='winter/cracked', colors=('#123a58', '#8fbfd9', '#c9e2ee'), shine=(.12, .3, .35), seed=8):
+    s = fresh(512, 512, 2.12, True); random.seed(seed)
+    water, ice, pale = (paint(c, rough) for c, rough in zip(colors, shine))
     sheet(lambda a: .68 + .03 * math.sin(a * 5), water, lambda r, a, e: -.05, -.05)
     def slab(points, z, tilt, about, mat, thick=.09):
         V = [(x, y, z + (x - about[0]) * tilt[0] + (y - about[1]) * tilt[1]) for x, y in points]; n = len(V)
@@ -310,10 +311,55 @@ def cracked():
         slab([(x + r * q * math.cos(t + i * 1.257), y + r * q * math.sin(t + i * 1.257)) for i, q in enumerate((1, .7, 1.1, .8, .95))], -.03, (.1, -.12), (x, y), pale, .04)
     for _ in range(12):
         a, r, w = random.uniform(0, 6.283), random.uniform(.88, 1.0), random.uniform(.02, .045); x, y = polar(a, r); slab([(x + w * math.cos(a + i * 2.1), y + w * math.sin(a + i * 2.1)) for i in range(3)], .05, (0, 0), (x, y), random.choice((ice, pale)), .03)
-    shoot(s, 'winter/cracked', 224, 224)
+    shoot(s, name, 224, 224)
 
 if wanted('winter'):
     os.makedirs(f'{OUT}/winter', exist_ok=True)
     flake('winter/flake-1', '#dcebf4', '#9fcbe4', ((.42, .30, .045), (.62, .22, .040)), 0, 1)
     flake('winter/flake-2', '#dcebf4', '#8fbfdf', ((.36, .22, .042), (.54, .30, .042), (.72, .15, .036)), 0, 2)
     flake('winter/flake-3', '#e2def3', '#a899dc', ((.46, .26, .045),), .80, 3); cracked()
+
+# ---- Candy Shop: swirled sweets, a wrapped one, and sugar burnt and cracked
+def swirl(name, colors, waves):
+    s = fresh(512, 512, 2.12, True); mats = [paint(c, .16) for c in colors]
+    rings, n = 60, 360; V, F, M = [], [], []
+    for i in range(rings + 1):
+        t = i / rings
+        for j in range(n):
+            b = j / n * 2 * math.pi; a = b + 2.1 * t; r = .93 * t * (1 + .02 * t ** 6 * math.cos(b * waves)); V.append((r * math.cos(a), r * math.sin(a), .34 * math.sqrt(max(0, 1 - t ** 2.6)) + .028 * t * math.cos(b * waves) * (1 - t ** 8)))
+    for i in range(rings):
+        for j in range(n):
+            k = (j + 1) % n; F.append((i * n + j, (i + 1) * n + j, (i + 1) * n + k, i * n + k)); b = (j + .5) / n * waves + .25; M.append(int(math.floor(b) % len(mats)) if len(mats) > 2 else int(b % 1 > .5))
+    o = mesh(V, F, mats[0])
+    for m in mats[1:]: o.data.materials.append(m)
+    for p, m in zip(o.data.polygons, M): p.material_index = m
+    shoot(s, name, 224, 224)
+
+def wrapped(name, color, stripe):
+    s = fresh(512, 512, 2.12, True); body, band, film = paint(color, .16), paint(stripe, .18), paint(color, .3)
+    nu, nv = 90, 90; V, F, M = [], [], []
+    for i in range(nu + 1):
+        u = -1 + 2 * i / nu; r = .40 * max(0, 1 - abs(u) ** 2.8) ** .5
+        for j in range(nv): a = (j / nv - i / nu * 1.6) * 2 * math.pi; V.append((u * .47, r * math.cos(a), .4 + r * math.sin(a)))
+    for i in range(nu):
+        for j in range(nv): k = (j + 1) % nv; F.append((i * nv + j, i * nv + k, (i + 1) * nv + k, (i + 1) * nv + j)); M.append(int(((j + .5) / nv * 2) % 1 > .62))
+    o = mesh(V, F, body); o.data.materials.append(band)
+    for p, m in zip(o.data.polygons, M): p.material_index = m
+    for side in (1, -1):  # the twisted ends, pleated like a fan
+        V, F, nu, nv = [], [], 24, 96
+        for i in range(nu + 1):
+            u = i / nu
+            for j in range(nv + 1):
+                v = j / nv * 2 - 1; w = .07 + .42 * u ** .8; x = .43 + u * .50 * (1 - .16 * v * v) + .035 * u ** 5 * math.cos(v * 22)
+                V.append((side * x, v * w, .4 + (.02 + .075 * u) * math.cos(v * 22) - .05 * u))
+        for i in range(nu):
+            for j in range(nv): q = i * (nv + 1) + j; F.append((q, q + nv + 1, q + nv + 2, q + 1) if side > 0 else (q, q + 1, q + nv + 2, q + nv + 1))
+        o = mesh(V, F, film, .012); o.data.materials.append(band)
+        for p in o.data.polygons: p.material_index = int(.74 < (p.index // nv) / nu < .88)
+        ball((side * .455, 0, .4), .085, band)
+    shoot(s, name, 224, 224)
+
+if wanted('candy'):
+    os.makedirs(f'{OUT}/candy', exist_ok=True)
+    swirl('candy/swirl-1', ('#e0405f', '#fbeee6'), 6); swirl('candy/swirl-2', ('#7a5cc4', '#f4e9f7', '#3aa9cf', '#f4e9f7'), 8)
+    wrapped('candy/wrapped', '#2f9fce', '#f7f2ea'); cracked('candy/burnt', ('#1c0e0a', '#a65320', '#d98d3a'), (.3, .16, .16), 21)
