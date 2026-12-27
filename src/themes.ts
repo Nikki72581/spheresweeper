@@ -92,10 +92,17 @@ export const LOOKS: Look[] = [
     dark: skin('#55793f #63884b #c29a3a #2b4220 #6f5420 #35463a #4d4a2f #10130d', ['#a9dc92', '#f5aa78', '#d3b4f0', '#f7a3b9', '#a0cdee', '#f0e8dc'], '#e2674f', 0.42),
   },
   {
-    id: 'candy', name: 'Candy Shop', description: 'Pink icing with swirled sweets', bloom: 'candy',
+    id: 'candy', name: 'Candy Shop', description: 'Boiled sweets and swirls', bloom: 'candy',
     petals: petals('#e2496f #3aa6d0 #f29a2e #7d5cc6 #2fa27a #d94fa6'),
-    light: skin('#f0a3b8 #f4b3c5 #8fd0e6 #b9607c #4a8fa8 #fffafb #e4f4fa #e3bfcb', ['#b8325a', '#1f7398', '#6b46b5', '#a85a00', '#1d7a58', '#4a2c38'], '#d6336c', 0.26),
-    dark: skin('#b96a83 #c67a92 #5d9db5 #6b3449 #2b5b6c #3a2d34 #2c3b42 #170f13', ['#f7a1b9', '#8fd6f0', '#c9b3f5', '#f5c27d', '#8fdcbb', '#f5e6ec'], '#f0577f', 0.4),
+    blooms: ['candy/swirl-1', 'candy/wrapped', 'candy/swirl-2'],
+    burst: 'candy/burnt',
+    art: {
+      cover: 'candy/sugar', relief: 'candy/fondant', patch: 0.9, depth: 0.05, gloss: 0.26, glaze: 1,
+      light: { hex: '#fb8fae', hex2: '#ffd786', pent: '#4c93b2', side: '#cf6685', pentSide: '#3d84a4', open: '#fdf6ee', openPent: '#e2f1f7', core: '#a84c69', ambient: 0.88, sun: 0.54, line: 0.34 },
+      dark: { hex: '#ea809d', hex2: '#f0c676', pent: '#4384a2', side: '#7d3a51', pentSide: '#28596f', open: '#3a2828', openPent: '#28414e', core: '#1d0f18', ambient: 0.7, sun: 0.54, line: 0.6 },
+    },
+    light: skin('#f0a3b8 #f4b3c5 #8fd0e6 #b9607c #4a8fa8 #fdf6ee #e2f1f7 #e3bfcb', ['#b8325a', '#1f7398', '#6b46b5', '#a85a00', '#1d7a58', '#4a2c38'], '#d6336c', 0.26),
+    dark: skin('#b96a83 #c67a92 #5d9db5 #6b3449 #2b5b6c #3a2828 #28414e #170f13', ['#f7a1b9', '#8fd6f0', '#c9b3f5', '#f5c27d', '#8fdcbb', '#f5e6ec'], '#f0577f', 0.4),
   },
   {
     id: 'cabin', name: 'Woodland Cabin', description: 'Walnut, maple and autumn leaves', bloom: 'leaf',
