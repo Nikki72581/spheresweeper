@@ -10,6 +10,8 @@ import type { Tile, V3 } from './sphere.ts';
 export interface Material {
   /** Pictures in public/art. `cover` lies on covered tiles, turned a different way on each. */
   cover: string;
+  /** A second picture, for hexagons of the second shade. */
+  cover2?: string;
   /** Which way the surface of `cover` faces. */
   relief: string;
   /** How much of the picture one tile shows, how deep the relief is, and how shiny covered tiles are. */
@@ -87,7 +89,7 @@ in vec3 vFace, vOut, vAt;
 in vec2 vUv;
 in vec4 vInfo;
 flat in vec4 vTile;
-uniform sampler2D uCover, uRelief;
+uniform sampler2D uCover, uCover2, uRelief;
 uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
 uniform float uPulse, uLine, uFlat;
@@ -97,7 +99,7 @@ const vec3 SUN = vec3(-.46, .60, .655);
 void main() {
   float open = vInfo.x, in_ = vInfo.y, wall = smoothstep(-.03, -.045, vInfo.w) * (1. - open);
   vec3 N = normalize(vFace), V = normalize(vec3(0., 0., uEye) - vAt);
-  vec3 art = texture(uCover, vUv).rgb;
+  vec3 art = mix(texture(uCover, vUv).rgb, texture(uCover2, vUv).rgb, vTile.y * (1. - vTile.x));
   float level = dot(art, vec3(.3, .59, .11));
   vec3 cover = mix(art * mix(uHex, uHex2, vTile.y), uPent * (.45 + level * 1.9), vTile.x);
   cover = mix(cover, mix(uSide, uPentSide, vTile.x), wall);
@@ -285,7 +287,7 @@ export class Ball {
   ready(m: Material) {
     const { gl } = this;
     if (!gl || gl.isContextLost()) return false;
-    return [this.picture(gl, m.cover, true), this.picture(gl, m.relief, false)].every((p) => p.loaded);
+    return [this.picture(gl, m.cover, true), this.picture(gl, m.cover2 ?? m.cover, true), this.picture(gl, m.relief, false)].every((p) => p.loaded);
   }
 
   /** Draw the sphere at `place`: its center and focal length, in pixels of a `width` by `height` picture. */
@@ -312,6 +314,8 @@ export class Ball {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.picture(gl, m.cover, true).texture);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.picture(gl, m.relief, false).texture);
 
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.picture(gl, m.cover2 ?? m.cover, true).texture);
+
     const shades = dark ? m.dark : m.light;
     [this.core!, this.mesh!].forEach((mesh, i) => {
       const { p, at } = this.programs[i ? 0 : 1];
@@ -321,7 +325,7 @@ export class Ball {
       gl.uniform1f(at('uEye'), eye);
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
-        gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2);
+        gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
         gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));

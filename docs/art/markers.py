@@ -7,6 +7,7 @@ flag.webp                       a pennant on a brass pole, standing up. Every th
 garden/daisy.webp, daisy-2.webp what a mine turns into, seen from above
 garden/withered.webp            an opened mine
 classic/flower-1 to 3, torn     the same for Classic Paper
+cabin/leaf-1 to 3, splintered   the same for Woodland Cabin
 """
 import bpy, math, random, sys, tempfile, os
 from mathutils import Vector
@@ -189,3 +190,77 @@ if wanted('classic'):
     paper_flower('classic/flower-2', ('#9b8cc6', '#b0a3d6', '#c9bfe6'), 5, 1)
     paper_flower('classic/flower-3', ('#e3a24a', '#efb867', '#f7d08d'), 7, 2)
     torn()
+
+# ---- Woodland Cabin: autumn leaves, and a hole broken through the board
+def tube(points, r, mat, end=.35):
+    c = bpy.data.curves.new('c', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 4; p = c.splines.new('POLY'); p.points.add(len(points) - 1)
+    for i, at in enumerate(points): p.points[i].co = (*at, 1); p.points[i].radius = 1 - (1 - end) * i / (len(points) - 1)
+    c.materials.append(mat); o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o)
+
+MAPLE = [(0, 1.0), (.10, .74), (.17, .60), (.30, .66), (.27, .46), (.24, .27), (.42, .42), (.50, .53), (.60, .50), (.78, .52), (.72, .38), (.88, .24), (.70, .16), (.52, .02), (.40, -.06), (.55, -.14), (.62, -.28), (.42, -.30), (.24, -.33), (.09, -.36), (.0, -.33)]
+OAK = [(0, 1.0), (.13, .95), (.19, .82), (.15, .68), (.29, .62), (.33, .49), (.21, .38), (.33, .27), (.36, .12), (.22, .02), (.29, -.12), (.27, -.26), (.13, -.35), (.08, -.55), (.03, -.72), (0, -.78)]
+def leaf(half, mat, vein, size, turn=0., at=(0, 0, 0), curl=.16, ribs=(), heart=(0, -.30), stem=.42):
+    """A leaf from one half of its outline, tip up. `ribs` are where its veins end."""
+    pts = half + [(-x, y) for x, y in half[-2:0:-1]]; m = len(pts)
+    # Round the outline a little, keeping the points of the lobes.
+    smooth = []
+    for i in range(m):
+        a, b = pts[i], pts[(i + 1) % m]; smooth += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (0, .25, .5, .75)]
+    pts = [tuple(.2 * smooth[i - 1][k] + .6 * smooth[i][k] + .2 * smooth[(i + 1) % len(smooth)][k] for k in (0, 1)) for i in range(len(smooth))]
+    z = lambda x, y: curl * (x * x * .9 + .55 * y * y) + .045 * math.sin(x * 6 + y * 3) * abs(x) - .05 * math.exp(-(x / .05) ** 2)
+    def put(x, y, up=0.):
+        c, s = math.cos(turn) * size, math.sin(turn) * size; return (at[0] + x * c - y * s, at[1] + x * s + y * c, at[2] + (z(x, y) + up) * size)
+    mid, rings, V, F = (0, .02), 14, [], []; n = len(pts)
+    for i in range(rings + 1):
+        for x, y in pts: t = i / rings; V.append(put(mid[0] + (x - mid[0]) * t, mid[1] + (y - mid[1]) * t))
+    for i in range(rings):
+        for j in range(n): k = (j + 1) % n; F.append((i * n + j, i * n + k, (i + 1) * n + k, (i + 1) * n + j))
+    mesh(V, F, mat, .02)
+    for x0, y0, x, y, r in ribs:
+        for side in ((1, -1) if x else (1,)): tube([put(side * (x0 + (x - x0) * t), y0 + (y - y0) * t, .014) for t in [i / 12 for i in range(13)]], r * size, vein)
+    tube([put(heart[0] + .10 * t * t, heart[1] - stem * t, .02) for t in [i / 10 for i in range(11)]], .026 * size, vein, .8)
+MAPLE_RIBS = [(0, -.32, 0, .90, .020), (0, -.30, .70, .42, .017), (0, -.31, .50, -.22, .013), (0, .28, .22, .56, .009), (.30, .0, .62, .19, .009), (.36, .06, .46, .42, .009)]
+OAK_RIBS = [(0, -.45, 0, .92, .020)] + [(0, y - .16, x, y, .011) for x, y in ((.25, .58), (.28, .20), (.21, -.18))]
+
+def maple(name, color, vein):
+    s = fresh(512, 512, 2.12, True); leaf(MAPLE, paint(color, .62, 0., .05), paint(vein, .6, 0., .05), 1.12, .22, (.03, -.20, .02), .16, MAPLE_RIBS); shoot(s, name, 224, 224)
+def acorn(name):
+    s = fresh(512, 512, 2.12, True)
+    for color, vein, turn, at in (('#a8492a', '#d98a5c', .72, (-.20, .12, 0)), ('#cf7a2b', '#efb36c', -.78, (.24, .10, .05))): leaf(OAK, paint(color, .64, 0., .05), paint(vein, .6, 0., .05), .86, turn, at, .14, OAK_RIBS, (0, -.76), .0)
+    nut, cap, dot = paint('#b9793a', .32), paint('#6f4a2c', .85), paint('#855c39', .85)
+    axis = Vector((.10, -1, .16)).normalized(); c = Vector((.02, -.34, .30))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1, location=c + axis * .06); o = bpy.context.object; o.scale = (.215, .215, .33); o.rotation_euler = axis.to_track_quat('Z', 'Y').to_euler(); o.data.materials.append(nut); bpy.ops.object.shade_smooth()
+    ball(c + axis * .40, .035, nut); hat = c - axis * .13
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1, location=hat); o = bpy.context.object; o.scale = (.26, .26, .165); o.rotation_euler = axis.to_track_quat('Z', 'Y').to_euler(); o.data.materials.append(cap); bpy.ops.object.shade_smooth()
+    turn = axis.to_track_quat('Z', 'Y')
+    for k in range(170):  # the cap's scales
+        h = 1 - 2 * (k + .5) / 170; r = math.sqrt(1 - h * h); a = k * 2.39996; ball(hat + turn @ Vector((.258 * r * math.cos(a), .258 * r * math.sin(a), .163 * h)), .023, dot if k % 3 else cap, .7)
+    tube([hat - axis * .14, hat - axis * .22 + Vector((.02, 0, .01)), hat - axis * .30 + Vector((.06, 0, .02))], .032, cap, .9)
+    shoot(s, name, 224, 224)
+
+def splintered():
+    s = fresh(512, 512, 2.12, True); random.seed(5)
+    half = lambda y: .60 * math.sqrt(max(0, 1 - (y / .50) ** 2)) ** .8  # how wide the hole is, this far up
+    sheet(lambda a: 1 / math.sqrt((math.cos(a) / .70) ** 2 + (math.sin(a) / .50) ** 2) * (1 + .03 * math.sin(a * 9)), paint('#1d120b', .95), lambda r, a, e: -.12 * (1 - (r / e) ** 2), -.02)
+    woods = [paint(c, .8, 0., .03) for c in ('#d9a868', '#b98248', '#e7c08a', '#7a4a2a')]
+    def splinter(x, y, a, L, w, lift, mat):
+        c, d = math.cos(a), math.sin(a); V = []
+        for u, half, h in ((0, w, .02), (.35, w * .92, .07), (.72, w * .50, .05), (1, .006, .012)):
+            for v, up in ((-1, 0), (1, 0), (.75, h), (-.75, h)): V.append((x + c * u * L - d * v * half, y + d * u * L + c * v * half, .02 + lift * u + up))
+        F = [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(3) for j in range(4)] + [(0, 1, 2, 3), (12, 13, 14, 15)]
+        o = mesh(V, F, mat, 0., .006)
+        for p in o.data.polygons: p.use_smooth = False
+    rows = 7
+    for k in range(rows):  # wood breaks along its grain: rows of splinters reach in from both ends
+        y = (k + .5) / rows * 1.04 - .52
+        for side in (-1, 1):
+            back = random.uniform(.10, .30); reach = random.uniform(.10, .36) * (1 - .4 * abs(y) / .5)
+            splinter(side * (half(y) + back), y + random.uniform(-.01, .01), (math.pi if side > 0 else 0) + random.uniform(-.09, .09), back + reach, .082, random.uniform(-.02, .16), woods[(k * 2 + (side > 0) + random.randrange(2)) % 4])
+    for x, y, a, L, w, lift, c in ((-.10, .50, .10, .62, .06, .30, 0), (.34, .47, 2.95, .46, .05, .22, 1), (.12, -.50, -3.0, .60, .055, .28, 2), (-.30, -.47, -.12, .44, .05, .2, 3)): splinter(x, y, a, L, w, lift, woods[c])
+    for _ in range(10):
+        a, r = random.uniform(0, 6.283), random.uniform(.80, .98); splinter(r * math.cos(a), r * .8 * math.sin(a), random.uniform(-.7, .7), random.uniform(.10, .18), random.uniform(.022, .038), .01, random.choice(woods))
+    shoot(s, 'cabin/splintered', 224, 224)
+
+if wanted('cabin'):
+    os.makedirs(f'{OUT}/cabin', exist_ok=True)
+    maple('cabin/leaf-1', '#b8351f', '#e58a5e'); maple('cabin/leaf-2', '#e0a02c', '#f6d687'); acorn('cabin/leaf-3'); splintered()
