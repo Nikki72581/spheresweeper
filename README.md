@@ -2,7 +2,7 @@
 
 A calm minesweeper in the round: a turning sphere of hexagons and 12 pentagons. Each number counts the mines in the tiles touching it. Open every safe tile and the mines bloom.
 
-Modelled on [Untangle](https://github.com/Nikki72581/untangle): the same modes, rewards, daily streaks, settings, themes and app setup. Built with TypeScript and Vite. The sphere is drawn on a plain canvas, so there are no runtime dependencies.
+Modelled on [Untangle](https://github.com/Nikki72581/untangle): the same modes, rewards, daily streaks, settings, themes and app setup. Built with TypeScript and Vite. Finished themes draw the sphere with WebGL 2 and the marks on a plain canvas over it; there are no runtime dependencies.
 
 ## Run it
 
@@ -52,6 +52,7 @@ Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level
 ## Changing the graphics
 
 - **Colors and themes:** `src/themes.ts`. Each theme lists its tile, number and flag colors for light and dark.
+- **Finished artwork:** a theme with `art` in `src/themes.ts` has a 3D sphere (`src/ball.ts`), the modelled flag and bold numbers; `blooms` lists its flower pictures. The pictures are in `public/art`, made by the scripts in `docs/art`. Garden is the first. Without WebGL 2, or until the pictures load, the tiles are drawn flat in the theme's `light` and `dark` colors.
 - **Flag, mine, numbers and blooms:** `src/art.ts`. Each is a small drawing on a tile 100 units wide.
 - **Scenery behind the sphere:** the end of the Untangle part of `src/style.css`, set by `data-look`.
 - **Feel of turning and holding:** the constants at the top of `src/sphere-view.ts` (`GLIDE`, `HOLD_MS`, `RIM`).
@@ -61,6 +62,7 @@ Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level
 - `src/more-games.js`, `src/more-games.css`: the small picture of a sibling game beside the progress bar, the line that sometimes shows on a finished level's card (its wording and how often), and the menu's link to cozyhillgames.com. The same in all five games
 - `src/sphere.ts`: the hexagons and pentagons, and which tiles touch
 - `src/level.ts`: board generator, solver and difficulty
+- `src/ball.ts`: the 3D sphere for finished themes
 - `src/sphere-view.ts`: drawing, turning, zoom and touch
 - `src/describe.ts`: what screen readers hear about each tile
 - `src/art.ts`, `src/themes.ts`: pictures and colors

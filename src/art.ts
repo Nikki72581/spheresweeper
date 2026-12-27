@@ -12,6 +12,59 @@ const WHITE: RGB = [255, 255, 255];
 const PLUM: RGB = [60, 30, 40];
 export const NUMBER_FONT = '700 62px "Source Serif 4", "Times New Roman", serif';
 
+/** The bolder numbers on a finished theme, pressed a little into the tile. */
+export const BOLD_FONT = '800 66px "Cozy Manrope", system-ui, sans-serif';
+export function drawBoldNumber(g: Pen, n: number, color: RGB, dark: boolean) {
+  g.font = BOLD_FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  const text = String(n);
+  g.fillStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.9)'; g.fillText(text, 0, dark ? 22 : 25.4);
+  g.fillStyle = css(mix(color, dark ? WHITE : [20, 12, 10], dark ? 0.3 : 0.4)); g.fillText(text, 0, 23.2);
+  g.fillStyle = css(color); g.fillText(text, 0, 24);
+}
+
+/** Pictures from public/art, loaded the first time they're asked for. Null until one has arrived. */
+const pictures = new Map<string, HTMLImageElement>();
+export function picture(name: string, arrived: () => void) {
+  let image = pictures.get(name);
+  if (!image) {
+    pictures.set(name, image = new Image());
+    image.onload = arrived;
+    image.src = `${import.meta.env.BASE_URL}art/${name}.webp`;
+  }
+  return image.complete && image.naturalWidth ? image : null;
+}
+const spring = (k: number) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // a small overshoot as it lands
+
+/** The shadow a standing flag throws across its tile, from the light at the top left. */
+export function drawFlagShadow(g: Pen, k: number) {
+  if (k <= 0) return;
+  g.globalAlpha *= Math.min(1, k * 1.4);
+  g.fillStyle = 'rgba(16,20,10,.13)';
+  for (const w of [9, 6, 3.5]) {
+    g.beginPath(); g.ellipse(-9, 31, 9 + w * 0.5, 4 + w * 0.3, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(-10 - w / 2, 30); g.lineTo(20, 10 - w / 2); g.lineTo(40, 11); g.lineTo(22, 23 + w / 2); g.lineTo(-8, 33 + w / 3); g.closePath(); g.fill();
+  }
+}
+/** Where the modelled flag stands on its tile. */
+export const FLAG_FOOT = [-9, 32] as const;
+/** The modelled flag, drawn up from its foot. It stands up, so it isn't tilted with its tile. */
+export function drawFlagPicture(g: Pen, image: HTMLImageElement, k: number) {
+  if (k <= 0) return;
+  const e = spring(k);
+  g.scale(0.7 + 0.3 * e, e);
+  g.drawImage(image, -20, -88, 72, 90);
+}
+/** A modelled flower, opening. */
+export function drawFlower(g: Pen, image: HTMLImageElement, i: number, k: number) {
+  if (k <= 0) return;
+  const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
+  g.scale(e, e); g.rotate(i + (1 - k) * -1.2);
+  g.shadowColor = 'rgba(16,20,10,.45)'; g.shadowBlur = 5; g.shadowOffsetY = 3;
+  g.drawImage(image, -44, -44, 88, 88);
+}
+
 export function drawNumber(g: Pen, n: number, color: RGB) {
   g.fillStyle = css(color);
   g.font = NUMBER_FONT;
