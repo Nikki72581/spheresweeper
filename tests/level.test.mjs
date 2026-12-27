@@ -44,3 +44,13 @@ test('the same level is always the same board', () => {
   assert.notEqual(key(generateDailyLevel('2027-01-01')), key(generateDailyLevel('2027-01-02')));
   assert.throws(() => generateDailyLevel('2027-02-30'));
 });
+
+test('level 1 is a gentle start: few mines, and numbers to read after the first tap', () => {
+  const { tiles, num, start, mines } = generateLevel(1), open = tiles.map(() => false);
+  assert.equal(tiles.length, 92);
+  assert.equal(mines, 9);
+  const opened = flood(tiles, num, open, start).map(([i]) => i);
+  const facing = opened.filter((i) => num[i] && tiles[i].n.reduce((s, x, k) => s + x * tiles[start].n[k], 0) > 0.55);
+  assert.ok(facing.length >= 6);
+  assert.ok(opened.length < (tiles.length - mines) / 2);
+});

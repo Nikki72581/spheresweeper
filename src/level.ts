@@ -149,8 +149,8 @@ const roll = (cuts: Cut[], rng: () => number) => cuts[Math.floor(rng() * cuts.le
 
 export function generateLevel(number: number): Level {
   const rng = mulberry32(number * 7919 + 13);
-  // Level 1: a small, gentle introduction.
-  if (number <= 1) return build(number, 'easy', { size: 2, density: 0.17 }, rng);
+  // Level 1: a gentle introduction. Few mines, on tiles small enough that several numbers face the player.
+  if (number <= 1) return build(number, 'easy', { size: 3, density: 0.1 }, rng);
   const tier = TIERS[tierIndex(number)];
   return build(number, tier.label, roll(tier.cuts, rng), rng);
 }

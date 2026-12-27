@@ -47,12 +47,12 @@ A level cleared on the first try without opening a mine or using a hint is *perf
 | Expert | 162–252 | 18–24% |
 | Extreme | 252 | 22–24% |
 
-Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level can be followed by an easier one. The first tap never opens more than 40% of the sphere. To change sizes or mine counts, edit `TIERS` in `src/level.ts`; that changes which boards players get, so saves of levels in progress are dropped if the mine count no longer matches.
+Level 1 is a 92-tile warm-up with only 9 mines. Tiers then trend upwards but vary, so a hard level can be followed by an easier one. The first tap never opens more than 40% of the sphere. To change sizes or mine counts, edit `TIERS` in `src/level.ts`; that changes which boards players get, so saves of levels in progress are dropped if the mine count no longer matches.
 
 ## Changing the graphics
 
 - **Colors and themes:** `src/themes.ts`. Each theme lists its tile, number and flag colors for light and dark.
-- **Finished artwork:** a theme with `art` in `src/themes.ts` has a 3D sphere (`src/ball.ts`), the modelled flag and plain numbers; `blooms` lists its flower pictures and `burst` is an opened mine. The pictures are in `public/art`, made by the scripts in `docs/art`. Garden and Classic Paper are done. Without WebGL 2, or until the pictures load, the tiles are drawn flat in the theme's `light` and `dark` colors.
+- **Finished artwork:** a theme with `art` in `src/themes.ts` has a 3D sphere (`src/ball.ts`), the modelled flag and plain numbers; `blooms` lists its flower pictures and `burst` is an opened mine. The pictures are in `public/art`, made by the scripts in `docs/art`. Garden, Classic Paper and Woodland Cabin are done. Without WebGL 2, or until the pictures load, the tiles are drawn flat in the theme's `light` and `dark` colors.
 - **Flag, mine, numbers and blooms:** `src/art.ts`. Each is a small drawing on a tile 100 units wide.
 - **Scenery behind the sphere:** the end of the Untangle part of `src/style.css`, set by `data-look`.
 - **Feel of turning and holding:** the constants at the top of `src/sphere-view.ts` (`GLIDE`, `HOLD_MS`, `RIM`).
