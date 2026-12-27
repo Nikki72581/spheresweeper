@@ -131,10 +131,17 @@ export const LOOKS: Look[] = [
     dark: skin('#4f7b92 #5c8aa1 #7672ab #263f4e #3c3a66 #1d3048 #322f58 #0c1115', ['#a5d4ee', '#f0a8cc', '#b9c3f5', '#93d8cc', '#f0c78f', '#e8f1f6'], '#e2638a', 0.42),
   },
   {
-    id: 'zen', name: 'Zen Stone', description: 'Smooth stone and lotus', bloom: 'lotus',
+    id: 'zen', name: 'Zen Stone', description: 'River stones and lotus flowers', bloom: 'lotus',
     petals: petals('#f3c6cf #fbeee6 #e7a9b8 #f7dcd2 #f3c6cf #fbeee6'),
-    light: skin('#a3a89f #b0b4aa #6f9488 #6d726a #3f6055 #fbf9f3 #e6efe9 #c4bfb1', ['#2f5d52', '#a0522d', '#5b5780', '#8f3f55', '#3f6f8a', '#33322e'], '#b4562b', 0.32),
-    dark: skin('#6b716a #787e76 #4d7568 #363a35 #24403a #33322e #2f3b37 #11110f', ['#9ccbbb', '#eaa985', '#bdb8e0', '#e9a0b2', '#a3cbe0', '#ece7dc'], '#d9744a', 0.42),
+    blooms: ['zen/lotus-1', 'zen/lotus-3', 'zen/lotus-2'],
+    burst: 'zen/broken',
+    art: {
+      cover: 'zen/pebble', relief: 'zen/grit', patch: 0.8, depth: 0.22, gloss: 0.07, plump: 0.75,
+      light: { hex: '#ffffff', hex2: '#f5e9da', hex3: '#d3d8d8', pent: '#8f9f80', side: '#5f605a', pentSide: '#5c6c54', open: '#f7f0e4', openPent: '#e6ead6', core: '#45443f', ambient: 0.6, sun: 0.88, line: 0.36 },
+      dark: { hex: '#cfcfca', hex2: '#c8bcae', hex3: '#a6abab', pent: '#778868', side: '#3b3b38', pentSide: '#39452f', open: '#37332e', openPent: '#3a4232', core: '#141210', ambient: 0.46, sun: 0.84, line: 0.6 },
+    },
+    light: skin('#a3a89f #b0b4aa #6f9488 #6d726a #3f6055 #f7f0e4 #e4ebdd #c4bfb1', ['#2f5d52', '#a0522d', '#5b5780', '#8f3f55', '#3f6f8a', '#33322e'], '#b4562b', 0.32),
+    dark: skin('#6b716a #787e76 #4d7568 #363a35 #24403a #37332e #33403a #11110f', ['#9ccbbb', '#eaa985', '#bdb8e0', '#e9a0b2', '#a3cbe0', '#ece7dc'], '#d9744a', 0.42),
   },
   {
     id: 'neon', name: 'Neon', description: 'Dark glass and glowing stars', bloom: 'star',

@@ -27,6 +27,8 @@ const CORE = [
   '/art/winter/flake-1.webp', '/art/winter/flake-2.webp', '/art/winter/flake-3.webp',
   '/art/candy/sugar.webp', '/art/candy/grains.webp', '/art/candy/burnt.webp',
   '/art/candy/swirl-1.webp', '/art/candy/swirl-2.webp', '/art/candy/wrapped.webp',
+  '/art/zen/pebble.webp', '/art/zen/grit.webp', '/art/zen/ripples.webp', '/art/zen/bamboo-shadow.webp', '/art/zen/broken.webp',
+  '/art/zen/lotus-1.webp', '/art/zen/lotus-2.webp', '/art/zen/lotus-3.webp',
   '/icons/games/untangle.svg', '/icons/games/sandfall.svg', '/icons/games/pour.svg', '/icons/games/kindred.svg',
 ];
 
