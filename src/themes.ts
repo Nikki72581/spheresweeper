@@ -146,8 +146,15 @@ export const LOOKS: Look[] = [
   {
     id: 'neon', name: 'Neon', description: 'Dark glass and glowing stars', bloom: 'star',
     petals: petals('#ff3d9a #1fc8e3 #a855f7 #f5b70f #2fd36b #ff7a2f'),
-    light: skin('#4a3f8c #564a9c #c43a8a #2a2358 #7a1f56 #efeaff #fde3f2 #a79fd0', ['#5b2fc9', '#b81f73', '#006f85', '#8a5200', '#15733a', '#221a44'], '#ff3d9a', 0.3),
-    dark: skin('#2f2763 #3a3074 #8f2a68 #191338 #4f1439 #15112b #2c1330 #07050f', ['#4fe3f7', '#ff7ac0', '#c79bff', '#ffd257', '#6bf09a', '#ffffff'], '#ff3d9a', 0.34),
+    blooms: ['neon/star-1', 'neon/star-2', 'neon/star-3'],
+    burst: 'neon/dead',
+    art: {
+      cover: 'neon/glass', relief: 'neon/smooth', patch: 0.9, depth: 0.02, gloss: 0.02, plump: 0.45,
+      light: { hex: '#463c92', hex2: '#54479f', pent: '#6b2a72', side: '#221c55', pentSide: '#5a1a52', open: '#f1edfc', openPent: '#fbe4f3', core: '#15113a', ambient: 0.56, sun: 0.72, line: 0.34, tube: '#5c84ff', pentTube: '#ff5cb6' },
+      dark: { hex: '#352d74', hex2: '#413785', pent: '#54205a', side: '#17123c', pentSide: '#3f123a', open: '#1a1733', openPent: '#321a3a', core: '#07061a', ambient: 0.46, sun: 0.66, line: 0.6, tube: '#567cf5', pentTube: '#f550ac' },
+    },
+    light: skin('#4a3f8c #564a9c #c43a8a #2a2358 #7a1f56 #f1edfc #fbe4f3 #a79fd0', ['#5b2fc9', '#b81f73', '#006f85', '#8a5200', '#15733a', '#221a44'], '#ff3d9a', 0.3),
+    dark: skin('#2f2763 #3a3074 #8f2a68 #191338 #4f1439 #1a1733 #321a3a #07050f', ['#4fe3f7', '#ff7ac0', '#c79bff', '#ffd257', '#6bf09a', '#ffffff'], '#ff3d9a', 0.34),
   },
 ];
 
