@@ -1,4 +1,4 @@
-import { BOLD_FONT, FLAG_FOOT, NUMBER_FONT, drawBloom, drawBoldNumber, drawFlag, drawFlagPicture, drawFlagShadow, drawFlower, drawMine, drawNumber, picture } from './art.ts';
+import { FLAG_FOOT, NUMBER_FONT, PLAIN_FONT, drawBloom, drawBurst, drawFlag, drawFlagPicture, drawFlagShadow, drawFlower, drawMine, drawNumber, drawPlainNumber, picture } from './art.ts';
 import { Ball } from './ball.ts';
 import type { TileState } from './ball.ts';
 import { RING_MS } from './feedback.ts';
@@ -104,7 +104,7 @@ export class SphereView {
     this.g = canvas.getContext('2d')!;
     this.listen();
     this.ball.onChange = () => this.redraw();
-    document.fonts?.load(BOLD_FONT).then(() => this.redraw()).catch(() => { /* falls back to the system's font */ });
+    document.fonts?.load(PLAIN_FONT).then(() => this.redraw()).catch(() => { /* falls back to the system's font */ });
     document.fonts?.load(NUMBER_FONT).then(() => this.redraw()).catch(() => { /* falls back to a system serif */ });
     const loop = () => { this.frame(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -458,6 +458,7 @@ export class SphereView {
       g.drawImage(this.ball.canvas, 0, cy - middle, w, h);
     }
 
+    const small = clamp(1.16 - size * 0.9, 0.62, 0.96); // marks take up less of a big tile
     const standing: (() => void)[] = []; // flags stand up in front of the numbers near them
     let behind = true; // tiles past the rim go behind the ball
     for (const { tile, n } of seen) {
@@ -519,7 +520,11 @@ export class SphereView {
       const pennant = !bloom && !board.hit[i] && board.flag[i] && art ? picture('flag', () => this.redraw()) : null;
       if (flower) drawFlower(g, flower, i, grown);
       else if (bloom) drawBloom(g, look.bloom, i, grown, look.petals);
-      else if (board.hit[i]) drawMine(g, skin.flag, still ? 1 : clamp((t - this.openAt[i]) / 520, 0, 1));
+      else if (board.hit[i]) {
+        const k = still ? 1 : clamp((t - this.openAt[i]) / 520, 0, 1), burst = art && look.burst ? picture(look.burst, () => this.redraw()) : null;
+        if (burst) drawBurst(g, burst, i, k, this.dark);
+        else drawMine(g, skin.flag, k);
+      }
       else if (pennant) {
         drawFlagShadow(g, planted);
         // Its foot stays on the tile, however far that is turned; the pole stands straight up.
@@ -532,7 +537,7 @@ export class SphereView {
           g.restore();
         });
       } else if (board.flag[i]) drawFlag(g, skin.flag, planted);
-      else if (num[i] && art) drawBoldNumber(g, num[i], nums[num[i] - 1], this.dark);
+      else if (num[i] && art) drawPlainNumber(g, num[i], nums[num[i] - 1], this.dark, small / 0.86);
       else if (num[i]) drawNumber(g, num[i], nums[num[i] - 1]);
       g.restore();
     }

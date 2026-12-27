@@ -32,7 +32,7 @@ export interface Shades {
 export interface TileState { open: number; glow: number; mark: 0 | 1 | 2 }
 
 type M3 = [V3, V3, V3];
-const CORNER = 0.2;       // how far a corner's rounding reaches along each edge
+const CORNER = 0.2;       // how far a corner's rounding reaches along each edge, on small tiles
 const GAP = 0.05;         // between covered tiles
 const OVERLAP = 0.13;     // how much an opened tile grows to close its gaps
 const ROUND = 0.15;       // how far the rounded edge reaches in
@@ -89,6 +89,7 @@ uniform sampler2D uCover, uRelief;
 uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
 uniform float uPulse, uLine;
+uniform float uFine; // finer lines on big tiles
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
 void main() {
@@ -115,7 +116,7 @@ void main() {
   float gap = mix(mix(.45, 1., smoothstep(-.05, -.004, vInfo.w)), 1., open);
   float thrown = vInfo.z * (.30 + .70 * smoothstep(-.35, .75, dot(normalize(vOut + 1e-5), normalize(vec3(-.46, .60, .1)))));
   float shade = 1. - open * thrown * .62 * pow(1. - smoothstep(0., .52, in_), 1.35);
-  float line = open * (1. - vInfo.z * .4) * (1. - smoothstep(.078, .088 + max(fwidth(in_) * 1.3, .016), in_));
+  float line = open * (1. - vInfo.z * .4) * (1. - smoothstep(.068 + .010 * uFine, .068 + .020 * uFine + max(fwidth(in_) * 1.3, .016 * uFine), in_));
   // Glancing light round the rim of the ball.
   float turn = clamp(vAt.z / max(length(vAt), .01), 0., 1.);
   vec3 c = base * light * gap * shade * mix(mix(.62, .80, open), 1., smoothstep(.12, .75, turn));
@@ -152,7 +153,7 @@ export function tileMesh(tiles: Tile[]) {
       const m = unit(lerp(c, t.corners[(j + 1) % sides], 0.5));
       return t.near.reduce((a, b) => (Math.hypot(...sub(tiles[b].n, m)) < Math.hypot(...sub(tiles[a].n, m)) ? b : a));
     });
-    const reach = t.corners.reduce((s, c) => s + Math.hypot(...sub(c, up)), 0) / sides, tall = Math.min(1, reach / 0.24);
+    const reach = t.corners.reduce((s, c) => s + Math.hypot(...sub(c, up)), 0) / sides, tall = Math.min(1, reach / 0.24), round = CORNER * Math.min(1, 0.3 / reach);
     const spin = (t.id * 2.39996) % (2 * Math.PI);
     const u = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), w = cross(up, u);
     const rim: { at: V3; out: V3; by: [number, number] }[] = [];
@@ -160,7 +161,7 @@ export function tileMesh(tiles: Tile[]) {
       const before = t.corners[(j + sides - 1) % sides], after = t.corners[(j + 1) % sides], i = (j + sides - 1) % sides;
       const wayOut = (a: V3, b: V3): V3 => unit(cross(sub(b, a), up));
       const flip = (o: V3, at: V3): V3 => (o[0] * (at[0] - up[0]) + o[1] * (at[1] - up[1]) + o[2] * (at[2] - up[2]) < 0 ? [-o[0], -o[1], -o[2]] : o);
-      const p = lerp(c, before, CORNER), q = lerp(c, after, CORNER), op = flip(wayOut(before, c), c), oq = flip(wayOut(c, after), c);
+      const p = lerp(c, before, round), q = lerp(c, after, round), op = flip(wayOut(before, c), c), oq = flip(wayOut(c, after), c);
       for (let k = 0; k <= steps; k++) {
         const s = k / steps;
         rim.push({ at: lerp(lerp(p, c, s), lerp(c, q, s), s), out: unit(lerp(op, oq, s)), by: k === 0 ? [across[i], across[i]] : k === steps ? [across[j], across[j]] : [across[i], across[j]] });
@@ -316,7 +317,7 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line);
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
       }

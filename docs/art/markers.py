@@ -86,3 +86,48 @@ def daisy(name, white, tip, n):
     shoot(s, name, 224, 224)
 daisy('garden/daisy', '#f8f5ec', '#eee7d6', 15)
 daisy('garden/daisy-2', '#f8c3d2', '#f3a9c0', 14)
+
+# ---- an opened mine: the daisy that never got to bloom, withered in a burst of earth
+import random
+def withered():
+    random.seed(4); s = fresh(512, 512, 2.12, True)
+    soils = [paint(c, .95) for c in ('#4a3222', '#5d4130', '#38251a')]
+    V, F = [], []; na, nr = 160, 34
+    def height(r, a):
+        lump = .5 + .5 * math.sin(a * 5 + 1.3) * math.sin(a * 3 + .4); edge = .80 + .09 * math.sin(a * 7) + .06 * math.sin(a * 13 + 2)
+        t = r / edge
+        return edge, .20 * math.exp(-((t - .70) / .17) ** 2) * (.72 + .5 * lump) - .16 * math.exp(-(t / .42) ** 2) + .02 * math.sin(a * 23 + r * 19) * math.sin(r * 31 + a * 4)
+    for i in range(nr + 1):
+        for j in range(na):
+            a = j / na * 2 * math.pi; edge, _ = height(0, a); r = edge * i / nr
+            V.append((r * math.cos(a), r * math.sin(a), height(r, a)[1] - .06 * (i / nr) ** 6))
+    for i in range(nr):
+        for j in range(na): k = (j + 1) % na; F.append((i * na + j, (i + 1) * na + j, (i + 1) * na + k, i * na + k))
+    mesh(V, F, soils[0])
+    for _ in range(150):
+        a, r = random.uniform(0, 6.283), random.gauss(.66, .15); r = min(.98, max(.34, r))
+        o = ball((r * math.cos(a), r * math.sin(a), height(r, a)[1] + .01), random.uniform(.016, .05), random.choice(soils), random.uniform(.6, 1)); o.scale[0] = random.uniform(.7, 1.2)
+    old = [paint(c, .8) for c in ('#c9a183', '#b88a72', '#d3b195', '#a9796a')]
+    def petal(a, start, L, width, lift, curl, twist, mat, at=(0, 0, 0)):
+        V, F, nu, nv = [], [], 26, 10
+        for i in range(nu + 1):
+            u = i / nu; w = width * (math.sin(min(1, u * 1.02) ** .62 * math.pi) ** .55 if 0 < u < .98 else 0) * (.55 + .5 * u)
+            for j in range(nv + 1):
+                v = j / nv * 2 - 1; roll = v * (1 + 1.5 * u); side = w * math.sin(roll * 1.0) / 1.0
+                r = start + L * math.sin(u * curl) / curl
+                z = lift * math.sin(u * math.pi * .9) + .10 * v * v * u + .025 * math.sin(u * 15 + a) * v - .05 * u
+                b = a + twist * u * u
+                V.append((at[0] + r * math.cos(b) - side * math.sin(b), at[1] + r * math.sin(b) + side * math.cos(b), at[2] + z))
+        for i in range(nu):
+            for j in range(nv): q = i * (nv + 1) + j; F.append((q, q + nv + 1, q + nv + 2, q + 1))
+        mesh(V, F, mat, .014)
+    for k in range(10):
+        if k in (3, 7): continue
+        petal(k / 10 * 6.283 + random.uniform(-.13, .13), .1, random.uniform(.46, .66), random.uniform(.10, .15), random.uniform(.10, .24), random.uniform(.8, 1.7), random.uniform(-.6, .6), old[k % 4], (0, 0, .10))
+    petal(1.9, 0, .42, .12, .07, 1.3, .5, old[0], (.46, .52, .10)); petal(4.1, 0, .40, .11, .07, 1.2, -.4, old[1], (-.50, -.40, .12))
+    dark, seed = paint('#6b4320', .8), paint('#8f5f2a', .75)
+    ball((0, 0, .14), .19, dark, .6)
+    for k in range(110):
+        r = .19 * math.sqrt((k + .5) / 110); a = k * 2.39996; ball((r * math.cos(a), r * math.sin(a), .145 + .11 * math.sqrt(max(0, 1 - (r / .2) ** 2))), .017, seed if k % 3 else dark)
+    shoot(s, 'garden/withered', 224, 224)
+withered()

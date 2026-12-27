@@ -17,7 +17,7 @@ const CACHE = `spheresweeper-${VERSION}`;
 const CORE = [
   '/', '/fonts/ManropeVariable.ttf', '/manifest.webmanifest', '/favicon.svg', '/move-home.js?v=1',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/icon.svg',
-  '/art/flag.webp', '/art/garden/leaf.webp', '/art/garden/leaf-relief.webp', '/art/garden/daisy.webp', '/art/garden/daisy-2.webp',
+  '/art/flag.webp', '/art/garden/leaf.webp', '/art/garden/leaf-relief.webp', '/art/garden/daisy.webp', '/art/garden/daisy-2.webp', '/art/garden/withered.webp',
   '/art/garden/shade-left.webp', '/art/garden/shade-right.webp',
   '/icons/games/untangle.svg', '/icons/games/sandfall.svg', '/icons/games/pour.svg', '/icons/games/kindred.svg',
 ];

@@ -42,6 +42,8 @@ export interface Look {
   art?: Material;
   /** Pictures of what the mines turn into, when there is `art`. */
   blooms?: string[];
+  /** The picture of an opened mine, when there is `art`. */
+  burst?: string;
   light: Skin;
   dark: Skin;
 }
@@ -73,6 +75,7 @@ export const LOOKS: Look[] = [
     id: 'garden', name: 'Garden', description: 'Leaves that open into daisies', bloom: 'daisy',
     petals: petals('#fffaf0 #f4e2a6 #f2a2b4 #fffaf0 #c98ad6 #f0c24f'),
     blooms: ['garden/daisy', 'garden/daisy', 'garden/daisy-2'],
+    burst: 'garden/withered',
     art: {
       cover: 'garden/leaf', relief: 'garden/leaf-relief', patch: 0.62, depth: 0.9, gloss: 0.16,
       light: { hex: '#ffffff', hex2: '#ecf5e4', pent: '#e2b047', side: '#3f6321', pentSide: '#93692a', open: '#f1ecdf', openPent: '#f3e3b8', core: '#33501c', ambient: 0.5, sun: 0.86, line: 0.42 },
