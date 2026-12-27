@@ -47,7 +47,7 @@ A level cleared on the first try without opening a mine or using a hint is *perf
 | Expert | 162–252 | 18–24% |
 | Extreme | 252 | 22–24% |
 
-Level 1 is a 42-tile warm-up. Tiers then trend upwards but vary, so a hard level can be followed by an easier one. The first tap never opens more than 40% of the sphere. To change sizes or mine counts, edit `TIERS` in `src/level.ts`; that changes which boards players get, so saves of levels in progress are dropped if the mine count no longer matches.
+Level 1 is a 92-tile warm-up with only 9 mines. Tiers then trend upwards but vary, so a hard level can be followed by an easier one. The first tap never opens more than 40% of the sphere. To change sizes or mine counts, edit `TIERS` in `src/level.ts`; that changes which boards players get, so saves of levels in progress are dropped if the mine count no longer matches.
 
 ## Changing the graphics
 
