@@ -77,7 +77,7 @@ export const LOOKS: Look[] = [
     blooms: ['garden/daisy', 'garden/daisy', 'garden/daisy-2'],
     burst: 'garden/withered',
     art: {
-      cover: 'garden/leaf', relief: 'garden/leaf-relief', patch: 0.62, depth: 0.9, gloss: 0.16,
+      cover: 'garden/leaf', relief: 'garden/leaf-relief', patch: 0.98, depth: 0.45, gloss: 0.16,
       light: { hex: '#ffffff', hex2: '#ecf5e4', pent: '#e2b047', side: '#3f6321', pentSide: '#93692a', open: '#f1ecdf', openPent: '#f3e3b8', core: '#33501c', ambient: 0.5, sun: 0.86, line: 0.42 },
       dark: { hex: '#e6eee2', hex2: '#d6e2d2', pent: '#cf9c38', side: '#25401a', pentSide: '#6a4a1c', open: '#35463a', openPent: '#4d4a2f', core: '#101d10', ambient: 0.4, sun: 0.8, line: 0.6 },
     },
