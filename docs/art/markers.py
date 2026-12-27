@@ -10,6 +10,7 @@ classic/flower-1 to 3, torn     the same for Classic Paper
 cabin/leaf-1 to 3, splintered   the same for Woodland Cabin
 winter/flake-1 to 3, cracked    the same for Winter Frost
 candy/swirl-1, swirl-2, wrapped, burnt   the same for Candy Shop
+zen/lotus-1 to 3, broken        the same for Zen Stone
 """
 import bpy, math, random, sys, tempfile, os
 from mathutils import Vector
@@ -363,3 +364,39 @@ if wanted('candy'):
     os.makedirs(f'{OUT}/candy', exist_ok=True)
     swirl('candy/swirl-1', ('#e0405f', '#fbeee6'), 6); swirl('candy/swirl-2', ('#7a5cc4', '#f4e9f7', '#3aa9cf', '#f4e9f7'), 8)
     wrapped('candy/wrapped', '#2f9fce', '#f7f2ea'); cracked('candy/burnt', ('#1c0e0a', '#a65320', '#d98d3a'), (.3, .16, .16), 21)
+
+# ---- Zen Stone: lotus flowers, and a broken stone
+def shaded(rough):
+    """Paint that takes its color from each point of the mesh."""
+    m = paint('#ffffff', rough); t = m.node_tree; n = t.nodes.new('ShaderNodeVertexColor'); n.layer_name = 'Col'; t.links.new(n.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color']); return m
+
+def lotus(name, heart, tip, size=1., pad=False):
+    s = fresh(512, 512, 2.12, True); lin = lambda c: [((int(c[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5)]
+    a0, a1, petalpaint = lin(heart), lin(tip), shaded(.55); base = .16 if pad else 0
+    if pad:
+        green, vein = paint('#6f9468', .5), paint('#93b387', .55); notch = 4.35; gap = lambda a: abs((a - notch + math.pi) % (2 * math.pi) - math.pi)
+        sheet(lambda a: .98 * min(1, .12 + gap(a) / .24) * (1 + .012 * math.sin(a * 9)), green, lambda r, a, e: .05 * (r / .98) ** 4 + .012 * math.cos(a * 11) * r)
+        for k in range(11):
+            a = notch + (k + 1) / 12 * 2 * math.pi; tube([(r * math.cos(a), r * math.sin(a), .025 + .05 * (r / .98) ** 4) for r in [.1 + .8 * i / 12 for i in range(13)]], .012, vein)
+    for layer, (count, L, width, lift, z) in enumerate(((9, .98, .235, .10, .0), (8, .80, .215, .26, .05), (7, .58, .175, .40, .10), (5, .36, .12, .42, .14))):
+        for k in range(count):
+            a = (k + .5 * (layer % 2)) / count * 2 * math.pi + .05 * math.sin(k * 5 + layer); V, F, C = [], [], []; nu, nv = 26, 12; ln = L * (1 + .03 * math.sin(k * 7.3 + layer))
+            for i in range(nu + 1):
+                u = i / nu; w = width * math.sin(math.pi * min(1, u * .86 + .12) ** 1.25) ** .8 * (1 if u < 1 else 0)
+                for j in range(nv + 1):
+                    v = j / nv * 2 - 1; r = .05 + u * (ln - .05) * (1 - .10 * v * v * u); h = z + lift * u ** 1.4 - .10 * u ** 5 + .32 * w * v * v
+                    V.append((size * (r * math.cos(a) - v * w * math.sin(a)), size * (r * math.sin(a) + v * w * math.cos(a)), base + size * h))
+                    t = min(1, max(0, (u - .30) / .70) ** 1.3 * (1 - .22 * layer) + .10 * abs(v) ** 3 + .10 * math.exp(-(v / .10) ** 2) * u); C.append([a0[q] + (a1[q] - a0[q]) * t for q in range(3)] + [1.])
+            for i in range(nu):
+                for j in range(nv): q = i * (nv + 1) + j; F.append((q, q + nv + 1, q + nv + 2, q + 1))
+            o = mesh(V, F, petalpaint); c = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); c.data.foreach_set('color', [x for col in C for x in col]); d = o.modifiers.new('s', 'SOLIDIFY'); d.thickness = .010
+    gold, pod = paint('#efbd45', .5, 0., .06), paint('#d9c25a', .6)
+    ball((0, 0, base + size * .22), size * .12, pod, .6)
+    for k in range(34): r = .165 + .02 * math.sin(k * 3.1); a = k / 34 * 2 * math.pi; ball((size * r * math.cos(a), size * r * math.sin(a), base + size * .27), size * .019, gold)
+    for k in range(9): r = .075 * math.sqrt(k / 8); a = k * 2.39996; ball((size * r * math.cos(a), size * r * math.sin(a), base + size * .29), size * .014, paint('#9a8a3a', .7))
+    shoot(s, name, 224, 224)
+
+if wanted('zen'):
+    os.makedirs(f'{OUT}/zen', exist_ok=True)
+    lotus('zen/lotus-1', '#fbeeee', '#e58ba3'); lotus('zen/lotus-2', '#fffdf6', '#f3e0cf'); lotus('zen/lotus-3', '#fbeeee', '#df8aa8', .74, True)
+    cracked('zen/broken', ('#231f1b', '#77766f', '#a3a198'), (.9, .85, .85), 14)
