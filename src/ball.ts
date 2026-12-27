@@ -20,13 +20,15 @@ export interface Material {
   flat?: number;
   /** How white with frost the edges of covered tiles are, and how much light passes through them, like ice. */
   frost?: number;
-  /** 1 for soft, plump tiles, like jellies, and how much of the sugar in `cover` shows on them. */
+  /** How plump the tiles are, and whether they are sweets: light glows through them and grains of sugar in `cover` show. */
   plump?: number; sugar?: number;
   light: Shades; dark: Shades;
 }
 export interface Shades {
   /** Multiplies the picture on hexagons, in two shades so the surface isn't flat. */
   hex: string; hex2: string;
+  /** A third shade, when the tiles are shared out between three. */
+  hex3?: string;
   /** Replaces the picture's color on pentagons. */
   pent: string;
   side: string; pentSide: string;
@@ -67,7 +69,7 @@ layout(location = 3) in vec3 aOut;     // from the middle of the tile towards th
 layout(location = 4) in vec4 aUv;      // on the picture; height; how far in from the edge
 layout(location = 5) in vec4 aTile;    // its number, the two next to it here, and five sides or six
 uniform highp sampler2D uState;
-uniform float uPatch, uFlat;
+uniform float uPatch, uFlat, uThree;
 out vec3 vFace, vOut, vAt;
 out vec2 vUv;
 out vec4 vInfo;  // open, how far in, a covered tile alongside, height
@@ -85,7 +87,9 @@ void main() {
   vUv = .5 + aUv.xy * uPatch * .5;
   float beside = 1. - min(texelFetch(uState, ivec2(int(aTile.y), 0), 0).r, texelFetch(uState, ivec2(int(aTile.z), 0), 0).r);
   vInfo = vec4(open, aUv.w, beside, aUv.z);
-  vTile = vec4(aTile.w, fract(aTile.x * .381) > .62 ? 1. : 0., s.g, s.b);
+  float share = fract(aTile.x * .381), shade = share > .62 ? 1. : 0.;
+  if (uThree > .5) shade = share < .38 ? 0. : share < .72 ? 1. : 2.;
+  vTile = vec4(aTile.w, shade, s.g, s.b);
   gl_Position = place(p);
 }`;
 const FRAGMENT = `${COMMON}
@@ -94,7 +98,7 @@ in vec2 vUv;
 in vec4 vInfo;
 flat in vec4 vTile;
 uniform sampler2D uCover, uCover2, uRelief;
-uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
+uniform vec3 uHex, uHex2, uHex3, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
 uniform float uPulse, uLine, uFlat, uFrost, uPlump, uSugar;
 uniform float uFine; // finer lines on big tiles
@@ -103,9 +107,9 @@ const vec3 SUN = vec3(-.46, .60, .655);
 void main() {
   float open = vInfo.x, in_ = vInfo.y, wall = smoothstep(-.03, -.045, vInfo.w) * (1. - open);
   vec3 N = normalize(vFace), V = normalize(vec3(0., 0., uEye) - vAt);
-  vec3 art = mix(texture(uCover, vUv).rgb, texture(uCover2, vUv).rgb, vTile.y * (1. - vTile.x));
+  vec3 art = mix(texture(uCover, vUv).rgb, texture(uCover2, vUv).rgb, min(vTile.y, 1.) * (1. - vTile.x));
   float level = dot(art, vec3(.3, .59, .11));
-  vec3 cover = mix(art * mix(uHex, uHex2, vTile.y), uPent * (.45 + level * 1.9), vTile.x);
+  vec3 cover = mix(art * (vTile.y > 1.5 ? uHex3 : mix(uHex, uHex2, vTile.y)), uPent * (.45 + level * 1.9), vTile.x);
   cover = mix(cover, mix(uSide, uPentSide, vTile.x), wall);
   // The relief, laid along the way the picture runs over the tile.
   vec3 bump = texture(uRelief, vUv).rgb * 2. - 1.;
@@ -119,7 +123,7 @@ void main() {
 
   float sun = max(0., dot(N, SUN)), sky = .5 + .5 * N.y;
   vec3 light = vec3(1., .985, .95) * sun * uLook.w + vec3(.93, .97, 1.) * uLook.z * (.72 + .28 * sky);
-  light = mix(light, light * vec3(1.05, .96, .98), uPlump * (1. - open));
+  light = mix(light, light * vec3(1.05, .96, .98), uSugar * (1. - open));
   // Opened tiles are for reading: the light on them is nearly even.
   light = mix(light, vec3(1., .985, .95) * (.86 + .14 * sun / .8) * (uLook.w + uLook.z) * .76, open);
   // Covered tiles darken into the gaps; opened ones lie in the shadow of a covered neighbor.
@@ -140,7 +144,7 @@ void main() {
   // Ice glows where the light leaves it, across from the sun, and frost gathers on its edges.
   float ice = uFrost * (1. - open);
   float away = smoothstep(-.1, 1., dot(normalize(vOut + 1e-5), normalize(vec3(.46, -.60, .1))));
-  c += (ice + uPlump * .9 * (1. - open)) * base * away * .55 * smoothstep(.10, .34, in_) * (1. - smoothstep(.34, .85, in_));
+  c += (ice + uSugar * .9 * (1. - open)) * base * away * .55 * smoothstep(.10, .34, in_) * (1. - smoothstep(.34, .85, in_));
   float rime = 1. - smoothstep(.0, .30 + .35 * (level - .3), in_ + (texture(uRelief, vUv * 1.6).r - .5) * .45);
   c = mix(c, mix(mix(vec3(.46, .72, .92), vec3(.88, .96, 1.), smoothstep(.05, .65, sun)), base * 1.7 + .12, vTile.x * .55) * (uLook.w + uLook.z) * .70 * (.66 + .34 * sun) * mix(.6, 1., smoothstep(.1, .7, turn)), ice * rime * mix(.74, .22, wall));
   // A few grains of sugar on top.
@@ -341,9 +345,9 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uThree'), shades.hex3 ? 1 : 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
-        for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
+        for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uHex3', shades.hex3 ?? shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
       }
       gl.bindVertexArray(mesh.vao);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
