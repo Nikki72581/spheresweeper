@@ -66,10 +66,17 @@ const petals = (c: string) => c.split(' ').map(rgb);
 
 export const LOOKS: Look[] = [
   {
-    id: 'classic', name: 'Classic Paper', description: 'Sage and gold, opening into flowers', bloom: 'flower',
+    id: 'classic', name: 'Classic Paper', description: 'Sage and gold card, opening into paper flowers', bloom: 'flower',
     petals: petals('#df8768 #a497c0 #eba65d #c5688b #87a0b3 #f2c9a0'),
-    light: skin('#7eaea3 #8fbaa9 #eba65d #4b756c #a86a30 #fffaf1 #fbe6c6 #cdbda4', LIGHT_NUMS, '#c9502f', 0.34),
-    dark: skin('#5f9488 #6ea295 #d8944c #2c4d46 #7d4d20 #3b352e #54432e #15130f', DARK_NUMS, '#d9623f', 0.42),
+    blooms: ['classic/flower-1', 'classic/flower-2', 'classic/flower-3'],
+    burst: 'classic/torn',
+    art: {
+      cover: 'classic/card', relief: 'classic/paper-relief', patch: 0.95, depth: 0.34, gloss: 0.02, flat: 0.62,
+      light: { hex: '#ffffff', hex2: '#eff7f3', pent: '#f0b45e', side: '#4b756c', pentSide: '#a86a30', open: '#f6f0e4', openPent: '#f8e4c0', core: '#3d5f58', ambient: 0.56, sun: 0.86, line: 0.36 },
+      dark: { hex: '#cfdcd8', hex2: '#c0d0cb', pent: '#d2934a', side: '#2c4d46', pentSide: '#7d4d20', open: '#2c3d47', openPent: '#4e4a3a', core: '#0e171c', ambient: 0.4, sun: 0.78, line: 0.6 },
+    },
+    light: skin('#7eaea3 #8fbaa9 #eba65d #4b756c #a86a30 #f6f0e4 #f8e4c0 #cdbda4', LIGHT_NUMS, '#c9502f', 0.34),
+    dark: skin('#5f9488 #6ea295 #d8944c #2c4d46 #7d4d20 #2c3d47 #4e4a3a #15130f', DARK_NUMS, '#d9623f', 0.42),
   },
   {
     id: 'garden', name: 'Garden', description: 'Leaves that open into daisies', bloom: 'daisy',
