@@ -8,6 +8,7 @@ garden/daisy.webp, daisy-2.webp what a mine turns into, seen from above
 garden/withered.webp            an opened mine
 classic/flower-1 to 3, torn     the same for Classic Paper
 cabin/leaf-1 to 3, splintered   the same for Woodland Cabin
+winter/flake-1 to 3, cracked    the same for Winter Frost
 """
 import bpy, math, random, sys, tempfile, os
 from mathutils import Vector
@@ -264,3 +265,55 @@ def splintered():
 if wanted('cabin'):
     os.makedirs(f'{OUT}/cabin', exist_ok=True)
     maple('cabin/leaf-1', '#b8351f', '#e58a5e'); maple('cabin/leaf-2', '#e0a02c', '#f6d687'); acorn('cabin/leaf-3'); splintered()
+
+# ---- Winter Frost: snowflakes, and ice broken through to the water
+def flake(name, color, edge, arms, plate, seed):
+    """Six arms the same. Each of `arms` is a side branch: where it leaves the arm, its length, and its thickness."""
+    s = fresh(512, 512, 2.12, True); m, rim = paint(color, .35), paint(edge, .35)
+    def bar(a, b, r, mat, z=.10):
+        a, b = Vector((*a, z)), Vector((*b, z)); d = (b - a).normalized(); n = Vector((-d.y, d.x, 0)); tip = b + d * r * 1.3
+        V = [a + n * r, a - n * r, b - n * r * .8, tip, b + n * r * .8]; top = [v + Vector((0, 0, r * .55)) for v in (a * .9 + b * .1, b)]
+        me = bpy.data.meshes.new('m'); me.from_pydata([*V, *top], [], [(1, 2, 6, 5), (2, 3, 6), (3, 4, 6), (4, 0, 5, 6), (0, 1, 5)]); o = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(o); me.materials.append(mat)
+        d = o.modifiers.new('s', 'SOLIDIFY'); d.thickness = .05
+    for k in range(6):
+        t = k * math.pi / 3 + math.pi / 6; at = lambda r, side=0.: (r * math.cos(t) - side * math.sin(t), r * math.sin(t) + side * math.cos(t))
+        bar(at(.10), at(.90), .062, m)
+        for r, L, w in arms:
+            for side in (1, -1): bar(at(r), at(r + L * .5, side * L * .866), w, m)
+        if plate:
+            c = at(plate); V = [Vector((c[0] + .12 * math.cos(t + i * math.pi / 3), c[1] + .12 * math.sin(t + i * math.pi / 3), .10)) for i in range(6)] + [Vector((*c, .17))]
+            mesh([tuple(v) for v in V], [(i, (i + 1) % 6, 6) for i in range(6)], rim, .05)
+    for R, z, mat in ((.27, .12, rim), (.17, .18, m)):
+        V = [(R * math.cos(i * math.pi / 3 + math.pi / 6), R * math.sin(i * math.pi / 3 + math.pi / 6), z) for i in range(6)] + [(0, 0, z + .05)]
+        o = mesh(V, [(i, (i + 1) % 6, 6) for i in range(6)], mat, .06)
+        for p in o.data.polygons: p.use_smooth = False
+    shoot(s, name, 224, 224)
+
+def cracked():
+    s = fresh(512, 512, 2.12, True); random.seed(8)
+    water, ice, pale, line = paint('#123a58', .12), paint('#8fbfd9', .3), paint('#c9e2ee', .35), paint('#6fa3c0', .5)
+    sheet(lambda a: .68 + .03 * math.sin(a * 5), water, lambda r, a, e: -.05, -.05)
+    def slab(points, z, tilt, about, mat, thick=.09):
+        V = [(x, y, z + (x - about[0]) * tilt[0] + (y - about[1]) * tilt[1]) for x, y in points]; n = len(V)
+        o = mesh(V + [(x, y, w - thick) for x, y, w in V], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], mat, 0., .014)
+        for p in o.data.polygons: p.use_smooth = False
+    # A ring of broken plates of uneven size, tipped into the hole.
+    cuts = [0]
+    while cuts[-1] < 5.6: cuts.append(cuts[-1] + random.uniform(.48, 1.05))
+    cuts[-1] = 6.283; polar = lambda a, r: (r * math.cos(a), r * math.sin(a))
+    outer = [random.uniform(.74, .99) for _ in cuts]; outer[-1] = outer[0]; inner = [random.uniform(.48, .62) for _ in cuts]; inner[-1] = inner[0]
+    for i in range(len(cuts) - 1):
+        a, b = cuts[i] + .035, cuts[i + 1] - .035; m = (a + b) / 2; mr = random.uniform(.34, .50)
+        pts = [polar(a, inner[i]), polar(a, outer[i]), polar(m + random.uniform(-.1, .1), min(1., max(outer[i], outer[i + 1]) + .04)), polar(b, outer[i + 1]), polar(b, inner[i + 1]), polar(m + random.uniform(-.12, .12), mr)]
+        k = random.uniform(.10, .38); slab(pts, .07, (k * math.cos(m), k * math.sin(m)), polar(m, .7), (ice, pale)[i % 2])
+    for x, y, r, t in ((.07, -.05, .17, .3),):  # a piece afloat
+        slab([(x + r * q * math.cos(t + i * 1.257), y + r * q * math.sin(t + i * 1.257)) for i, q in enumerate((1, .7, 1.1, .8, .95))], -.03, (.1, -.12), (x, y), pale, .04)
+    for _ in range(12):
+        a, r, w = random.uniform(0, 6.283), random.uniform(.88, 1.0), random.uniform(.02, .045); x, y = polar(a, r); slab([(x + w * math.cos(a + i * 2.1), y + w * math.sin(a + i * 2.1)) for i in range(3)], .05, (0, 0), (x, y), random.choice((ice, pale)), .03)
+    shoot(s, 'winter/cracked', 224, 224)
+
+if wanted('winter'):
+    os.makedirs(f'{OUT}/winter', exist_ok=True)
+    flake('winter/flake-1', '#dcebf4', '#9fcbe4', ((.42, .30, .045), (.62, .22, .040)), 0, 1)
+    flake('winter/flake-2', '#dcebf4', '#8fbfdf', ((.36, .22, .042), (.54, .30, .042), (.72, .15, .036)), 0, 2)
+    flake('winter/flake-3', '#e2def3', '#a899dc', ((.46, .26, .045),), .80, 3); cracked()

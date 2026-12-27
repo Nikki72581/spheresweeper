@@ -111,10 +111,17 @@ export const LOOKS: Look[] = [
     dark: skin('#8f6240 #9c6e4a #6d7f4c #4a2f1b #38451f #3d2c22 #41402a #130f0b', ['#e3b79b', '#f0917a', '#bcd39a', '#ecc574', '#a5cde0', '#f0e4d4'], '#d9623f', 0.42),
   },
   {
-    id: 'winter', name: 'Winter Frost', description: 'Frosted glass and snowflakes', bloom: 'snow',
+    id: 'winter', name: 'Winter Frost', description: 'Blocks of ice and snowflakes', bloom: 'snow',
     petals: petals('#ffffff #d8eef7 #c4dcf0 #ffffff #e6e3f7 #d8eef7'),
-    light: skin('#8db8cc #9dc5d6 #a9a6d6 #54829a #6a679f #fafdfe #ecebfa #b9d0da', ['#2b5f86', '#8a3f6d', '#3e4d8f', '#2c6a62', '#8a5a1f', '#2a3440'], '#c2456b', 0.3),
-    dark: skin('#4f7b92 #5c8aa1 #7672ab #263f4e #3c3a66 #2a323a #35344a #0c1115', ['#a5d4ee', '#f0a8cc', '#b9c3f5', '#93d8cc', '#f0c78f', '#e8f1f6'], '#e2638a', 0.42),
+    blooms: ['winter/flake-1', 'winter/flake-2', 'winter/flake-3'],
+    burst: 'winter/cracked',
+    art: {
+      cover: 'winter/block', relief: 'winter/ice', patch: 0.9, depth: 0.22, gloss: 0.42, frost: 1,
+      light: { hex: '#ffffff', hex2: '#e6f1f8', pent: '#a596d8', side: '#4c7b9c', pentSide: '#6d5fa4', open: '#f6f9fd', openPent: '#ebe5f9', core: '#2f5878', ambient: 0.58, sun: 0.84, line: 0.36 },
+      dark: { hex: '#d4e4ee', hex2: '#bfd4e2', pent: '#8d7fc4', side: '#28506d', pentSide: '#463d78', open: '#1d3048', openPent: '#322f58', core: '#081420', ambient: 0.42, sun: 0.8, line: 0.6 },
+    },
+    light: skin('#8db8cc #9dc5d6 #a9a6d6 #54829a #6a679f #f6f9fd #ebe5f9 #b9d0da', ['#1f62a0', '#8a3f6d', '#3e4d8f', '#2c6a62', '#8a5a1f', '#2a3440'], '#c2456b', 0.3),
+    dark: skin('#4f7b92 #5c8aa1 #7672ab #263f4e #3c3a66 #1d3048 #322f58 #0c1115', ['#a5d4ee', '#f0a8cc', '#b9c3f5', '#93d8cc', '#f0c78f', '#e8f1f6'], '#e2638a', 0.42),
   },
   {
     id: 'zen', name: 'Zen Stone', description: 'Smooth stone and lotus', bloom: 'lotus',

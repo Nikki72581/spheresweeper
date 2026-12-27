@@ -52,7 +52,7 @@ Level 1 is a 92-tile warm-up with only 9 mines. Tiers then trend upwards but var
 ## Changing the graphics
 
 - **Colors and themes:** `src/themes.ts`. Each theme lists its tile, number and flag colors for light and dark.
-- **Finished artwork:** a theme with `art` in `src/themes.ts` has a 3D sphere (`src/ball.ts`), the modelled flag and plain numbers; `blooms` lists its flower pictures and `burst` is an opened mine. The pictures are in `public/art`, made by the scripts in `docs/art`. Garden, Classic Paper and Woodland Cabin are done. Without WebGL 2, or until the pictures load, the tiles are drawn flat in the theme's `light` and `dark` colors.
+- **Finished artwork:** a theme with `art` in `src/themes.ts` has a 3D sphere (`src/ball.ts`), the modelled flag and plain numbers; `blooms` lists its flower pictures and `burst` is an opened mine. The pictures are in `public/art`, made by the scripts in `docs/art`. Garden, Classic Paper, Woodland Cabin and Winter Frost are done. Without WebGL 2, or until the pictures load, the tiles are drawn flat in the theme's `light` and `dark` colors.
 - **Flag, mine, numbers and blooms:** `src/art.ts`. Each is a small drawing on a tile 100 units wide.
 - **Scenery behind the sphere:** the end of the Untangle part of `src/style.css`, set by `data-look`.
 - **Feel of turning and holding:** the constants at the top of `src/sphere-view.ts` (`GLIDE`, `HOLD_MS`, `RIM`).
