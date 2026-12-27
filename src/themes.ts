@@ -92,17 +92,17 @@ export const LOOKS: Look[] = [
     dark: skin('#55793f #63884b #c29a3a #2b4220 #6f5420 #35463a #4d4a2f #10130d', ['#a9dc92', '#f5aa78', '#d3b4f0', '#f7a3b9', '#a0cdee', '#f0e8dc'], '#e2674f', 0.42),
   },
   {
-    id: 'candy', name: 'Candy Shop', description: 'Boiled sweets and swirls', bloom: 'candy',
+    id: 'candy', name: 'Candy Shop', description: 'Soft pink sweets and swirls', bloom: 'candy',
     petals: petals('#e2496f #3aa6d0 #f29a2e #7d5cc6 #2fa27a #d94fa6'),
     blooms: ['candy/swirl-1', 'candy/wrapped', 'candy/swirl-2'],
     burst: 'candy/burnt',
     art: {
-      cover: 'candy/sugar', relief: 'candy/fondant', patch: 0.9, depth: 0.05, gloss: 0.26, glaze: 1,
-      light: { hex: '#fb8fae', hex2: '#ffd786', pent: '#4c93b2', side: '#cf6685', pentSide: '#3d84a4', open: '#fdf6ee', openPent: '#e2f1f7', core: '#a84c69', ambient: 0.88, sun: 0.54, line: 0.34 },
-      dark: { hex: '#ea809d', hex2: '#f0c676', pent: '#4384a2', side: '#7d3a51', pentSide: '#28596f', open: '#3a2828', openPent: '#28414e', core: '#1d0f18', ambient: 0.7, sun: 0.54, line: 0.6 },
+      cover: 'candy/sugar', relief: 'candy/grains', patch: 0.9, depth: 0.10, gloss: 0.20, plump: 1, sugar: 1,
+      light: { hex: '#ffa9bd', hex2: '#ffd3d6', pent: '#729fa8', side: '#cf7f95', pentSide: '#6ea6b0', open: '#fbf4ea', openPent: '#e2eff0', core: '#a9627a', ambient: 0.74, sun: 0.78, line: 0.34 },
+      dark: { hex: '#ea93a8', hex2: '#f3bfc6', pent: '#648e97', side: '#8d4a5e', pentSide: '#3b6d78', open: '#382828', openPent: '#28404a', core: '#1d0f16', ambient: 0.56, sun: 0.76, line: 0.6 },
     },
-    light: skin('#f0a3b8 #f4b3c5 #8fd0e6 #b9607c #4a8fa8 #fdf6ee #e2f1f7 #e3bfcb', ['#b8325a', '#1f7398', '#6b46b5', '#a85a00', '#1d7a58', '#4a2c38'], '#d6336c', 0.26),
-    dark: skin('#b96a83 #c67a92 #5d9db5 #6b3449 #2b5b6c #3a2828 #28414e #170f13', ['#f7a1b9', '#8fd6f0', '#c9b3f5', '#f5c27d', '#8fdcbb', '#f5e6ec'], '#f0577f', 0.4),
+    light: skin('#f0a3b8 #f4b3c5 #8fd0e6 #b9607c #4a8fa8 #fbf4ea #e2eff0 #e3bfcb', ['#b8325a', '#1f7398', '#6b46b5', '#a85a00', '#1d7a58', '#4a2c38'], '#d6336c', 0.26),
+    dark: skin('#b96a83 #c67a92 #5d9db5 #6b3449 #2b5b6c #382828 #28404a #170f13', ['#f7a1b9', '#8fd6f0', '#c9b3f5', '#f5c27d', '#8fdcbb', '#f5e6ec'], '#f0577f', 0.4),
   },
   {
     id: 'cabin', name: 'Woodland Cabin', description: 'Walnut, maple and autumn leaves', bloom: 'leaf',

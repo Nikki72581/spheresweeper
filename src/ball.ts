@@ -20,8 +20,8 @@ export interface Material {
   flat?: number;
   /** How white with frost the edges of covered tiles are, and how much light passes through them, like ice. */
   frost?: number;
-  /** How strongly each covered tile catches the light on its upper left, like boiled sweets. */
-  glaze?: number;
+  /** 1 for soft, plump tiles, like jellies, and how much of the sugar in `cover` shows on them. */
+  plump?: number; sugar?: number;
   light: Shades; dark: Shades;
 }
 export interface Shades {
@@ -96,7 +96,7 @@ flat in vec4 vTile;
 uniform sampler2D uCover, uCover2, uRelief;
 uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
-uniform float uPulse, uLine, uFlat, uFrost, uGlaze;
+uniform float uPulse, uLine, uFlat, uFrost, uPlump, uSugar;
 uniform float uFine; // finer lines on big tiles
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
@@ -114,10 +114,12 @@ void main() {
   float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
   vec3 bent = normalize(T * k * bump.x + B * k * bump.y + N * max(bump.z, .2) / uLook.x);
   N = normalize(mix(N, bent, (1. - open) * (1. - wall) * step(.001, k)));
+  N = normalize(N + vOut * uPlump * .80 * pow(max(0., 1. - in_), 1.5) * (1. - open) * (1. - wall));
   vec3 base = mix(cover, mix(uOpen, uOpenPent, vTile.x), open);
 
   float sun = max(0., dot(N, SUN)), sky = .5 + .5 * N.y;
   vec3 light = vec3(1., .985, .95) * sun * uLook.w + vec3(.93, .97, 1.) * uLook.z * (.72 + .28 * sky);
+  light = mix(light, light * vec3(1.05, .96, .98), uPlump * (1. - open));
   // Opened tiles are for reading: the light on them is nearly even.
   light = mix(light, vec3(1., .985, .95) * (.86 + .14 * sun / .8) * (uLook.w + uLook.z) * .76, open);
   // Covered tiles darken into the gaps; opened ones lie in the shadow of a covered neighbor.
@@ -138,16 +140,12 @@ void main() {
   // Ice glows where the light leaves it, across from the sun, and frost gathers on its edges.
   float ice = uFrost * (1. - open);
   float away = smoothstep(-.1, 1., dot(normalize(vOut + 1e-5), normalize(vec3(.46, -.60, .1))));
-  c += (ice + uGlaze * .8 * (1. - open)) * base * away * .55 * smoothstep(.10, .34, in_) * (1. - smoothstep(.34, .85, in_));
+  c += (ice + uPlump * .9 * (1. - open)) * base * away * .55 * smoothstep(.10, .34, in_) * (1. - smoothstep(.34, .85, in_));
   float rime = 1. - smoothstep(.0, .30 + .35 * (level - .3), in_ + (texture(uRelief, vUv * 1.6).r - .5) * .45);
   c = mix(c, mix(mix(vec3(.46, .72, .92), vec3(.88, .96, 1.), smoothstep(.05, .65, sun)), base * 1.7 + .12, vTile.x * .55) * (uLook.w + uLook.z) * .70 * (.66 + .34 * sun) * mix(.6, 1., smoothstep(.1, .7, turn)), ice * rime * mix(.74, .22, wall));
-  // Sweets keep their color in the shade.
-  c = mix(c, base * gap * (uLook.w + uLook.z) * .80, uGlaze * .48 * (1. - open));
-  // A sweet's highlight: a soft bright streak along the edge nearest the sun, and a thin one across from it.
-  float toward = dot(normalize(vOut + 1e-5), normalize(vec3(-.46, .60, .1)));
-  float streak = smoothstep(.62, .97, toward) * smoothstep(.10, .17, in_) * (1. - smoothstep(.22, .32, in_));
-  streak += .22 * smoothstep(.72, .98, -toward) * smoothstep(.09, .13, in_) * (1. - smoothstep(.14, .20, in_));
-  c = mix(c, vec3(1., .985, .96) * (uLook.w + uLook.z) * .84, uGlaze * streak * .74 * (1. - open) * (1. - wall) * smoothstep(.15, .7, turn));
+  // A few grains of sugar on top.
+  float grain = smoothstep(.86, .97, level) * uSugar * (1. - open) * smoothstep(.10, .24, in_);
+  c = mix(c, vec3(1., .98, .96) * (.35 * uLook.z + .85 * light), grain * .75);
   // Hints, the first tile and the keyboard's tile.
   vec3 warm = vec3(1., .86, .50);
   float edge = 1. - smoothstep(.10, .17, in_);
@@ -343,7 +341,7 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uGlaze'), m.glaze ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
       }
