@@ -37,6 +37,8 @@ export interface Shades {
   core: string;
   /** Light around the scene, how strong the main light is, and how dark the lines between opened tiles are. */
   ambient: number; sun: number; line: number;
+  /** Colors of a neon tube round the edge of covered hexagons and pentagons, if they have one. */
+  tube?: string; pentTube?: string;
 }
 /** What one tile looks like now. `open` runs from 0, covered, to 1. */
 export interface TileState { open: number; glow: number; mark: 0 | 1 | 2 }
@@ -101,6 +103,7 @@ uniform sampler2D uCover, uCover2, uRelief;
 uniform vec3 uHex, uHex2, uHex3, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
 uniform float uPulse, uLine, uFlat, uFrost, uPlump, uSugar;
+uniform vec3 uTube, uPentTube;
 uniform float uFine; // finer lines on big tiles
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
@@ -150,6 +153,14 @@ void main() {
   // A few grains of sugar on top.
   float grain = smoothstep(.86, .97, level) * uSugar * (1. - open) * smoothstep(.10, .24, in_);
   c = mix(c, vec3(1., .98, .96) * (.35 * uLook.z + .85 * light), grain * .75);
+  // A thin glowing tube follows the edge. Its light fills the glass, the gap beside it and any opened tile alongside.
+  vec3 tube = mix(uTube, uPentTube, vTile.x);
+  float off = abs(in_ - .115), wide = .012 + .010 * uFine;
+  float lit = 1. - smoothstep(wide, wide + max(fwidth(in_) * 1.2, .012), off);
+  float haze = exp(-off * off / .0045) * .26 + exp(-off * off / .06) * .10;
+  c += tube * (1. - open) * mix(haze + lit * .80, .07, wall);
+  c += (tube * .5 + dot(tube, vec3(.33)) * .55) * lit * (1. - open) * (1. - wall) * .38;
+  c += tube * open * vInfo.z * .15 * pow(1. - smoothstep(0., .50, in_), 2.);
   // Hints, the first tile and the keyboard's tile.
   vec3 warm = vec3(1., .86, .50);
   float edge = 1. - smoothstep(.10, .17, in_);
@@ -347,7 +358,7 @@ export class Ball {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
         gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uThree'), shades.hex3 ? 1 : 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
-        for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uHex3', shades.hex3 ?? shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
+        for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uHex3', shades.hex3 ?? shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent], ['uTube', shades.tube ?? '#000000'], ['uPentTube', shades.pentTube ?? '#000000']]) gl.uniform3fv(at(name), rgb(c));
       }
       gl.bindVertexArray(mesh.vao);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);

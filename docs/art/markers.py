@@ -11,6 +11,7 @@ cabin/leaf-1 to 3, splintered   the same for Woodland Cabin
 winter/flake-1 to 3, cracked    the same for Winter Frost
 candy/swirl-1, swirl-2, wrapped, burnt   the same for Candy Shop
 zen/lotus-1 to 3, broken        the same for Zen Stone
+neon/star-1 to 3, dead          the same for Neon
 """
 import bpy, math, random, sys, tempfile, os
 from mathutils import Vector
@@ -400,3 +401,52 @@ if wanted('zen'):
     os.makedirs(f'{OUT}/zen', exist_ok=True)
     lotus('zen/lotus-1', '#fbeeee', '#e58ba3'); lotus('zen/lotus-2', '#fffdf6', '#f3e0cf'); lotus('zen/lotus-3', '#fbeeee', '#df8aa8', .74, True)
     cracked('zen/broken', ('#231f1b', '#77766f', '#a3a198'), (.9, .85, .85), 14)
+
+# ---- Neon: signs in the shape of stars, and one that burned out
+def star(R, r, n=5, turn=math.pi / 2, soft=3):
+    p = [((R if i % 2 == 0 else r) * math.cos(turn + i * math.pi / n), (R if i % 2 == 0 else r) * math.sin(turn + i * math.pi / n)) for i in range(2 * n)]
+    for _ in range(soft): p = [q for i in range(len(p)) for a, b in ((p[i], p[(i + 1) % len(p)]),) for q in ((.8 * a[0] + .2 * b[0], .8 * a[1] + .2 * b[1]), (.2 * a[0] + .8 * b[0], .2 * a[1] + .8 * b[1]))]
+    return p
+
+def sign(tubes):
+    """Each tube is its points, its color and its thickness. A paler line along the top looks white-hot."""
+    for path, color, w in tubes:
+        c = [int(color[i:i + 2], 16) for i in (1, 3, 5)]; hot = '#%02x%02x%02x' % tuple(int(v + (255 - v) * .78) for v in c)
+        loop = path + path[:2]; tube([(x, y, .1) for x, y in loop], w, paint(color, .3, 0., .75), 1); tube([(x, y, .1 + w * .86) for x, y in loop], w * .46, paint(hot, .5, 0., 1.), 1)
+
+def glowing(s, name, strength=1.):
+    """Save it with its own light round it."""
+    import numpy as np
+    from PIL import ImageFilter
+    f = os.path.join(tempfile.mkdtemp(), 'x.png'); s.render.filepath = f; bpy.ops.render.render(write_still=True); im = Image.open(f).convert('RGBA')
+    a = np.asarray(im).astype(float) / 255; al = a[..., 3:]; col = a[..., :3] * al
+    blur = lambda x, r: np.stack([np.asarray(Image.fromarray((np.clip(x[..., k], 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float) / 255 for k in range(x.shape[2])], 2)
+    halo_a = np.zeros_like(al); halo_c = np.zeros_like(col)
+    for r, g in ((9, .75), (26, .85)): ba, bc = blur(al, r), blur(col, r); halo_a += ba * g * strength; halo_c += bc * g * strength
+    y, x = np.mgrid[:im.size[1], :im.size[0]]; edge = np.clip((1 - np.hypot(x / im.size[0] * 2 - 1, y / im.size[1] * 2 - 1)) / .12, 0, 1)[..., None]
+    halo_a = np.clip(halo_a, 0, .9) * edge; halo_c *= edge
+    A = al + halo_a * (1 - al); C = (col + halo_c * (1 - al)) / np.maximum(A, 1e-4)
+    Image.fromarray((np.clip(np.concatenate([C, A], 2), 0, 1) * 255).astype('uint8')).resize((224, 224), Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=88, method=6)
+
+def dead():
+    s = fresh(512, 512, 2.12, True); random.seed(3)
+    sheet(lambda a: .74 + .07 * math.sin(a * 5 + 1) + .05 * math.sin(a * 9), paint('#1b1626', .95), lambda r, a, e: .0, -.05, .01)
+    p = star(.86, .40); n = len(p); glassy, end = paint('#8f88a8', .22), paint('#3a3348', .6); spark, hot = paint('#ff8a2a', .4, 0., 1.), paint('#ffe2a0', .4, 0., 1.)
+    cuts = [0, .17, .31, .50, .66, .83, 1]
+    for k in range(len(cuts) - 1):  # the star in pieces, each one knocked out of line
+        a, b = int(cuts[k] * n) + 1, int(cuts[k + 1] * n) - 1; dx, dy, t = random.uniform(-.07, .07), random.uniform(-.07, .07), random.uniform(-.16, .16); mx, my = p[(a + b) // 2 % n]
+        q = [(mx + (x - mx) * math.cos(t) - (y - my) * math.sin(t) + dx, my + (x - mx) * math.sin(t) + (y - my) * math.cos(t) + dy, .1) for x, y in [p[i % n] for i in range(a, b + 1)]]
+        tube(q, .066, glassy, 1); tube([(x, y, z + .056) for x, y, z in q], .014, paint('#d9d4e8', .3), 1)
+        for e in (q[0], q[-1]): ball(e, .062, end)
+    for x, y in ((-.02, .02),):
+        for k in range(9): a = k / 9 * 6.283 + random.uniform(-.2, .2); L = random.uniform(.18, .36); tube([(x + .03 * math.cos(a), y + .03 * math.sin(a), .16), (x + L * math.cos(a), y + L * math.sin(a), .16)], .017, spark, .1)
+        ball((x, y, .16), .07, hot)
+    for _ in range(26): a, r = random.uniform(0, 6.283), random.uniform(.5, 1.0); ball((r * math.cos(a), r * math.sin(a), .05), random.uniform(.010, .024), random.choice((glassy, spark, glassy)))
+    shoot(s, 'neon/dead', 224, 224)
+
+if wanted('neon'):
+    os.makedirs(f'{OUT}/neon', exist_ok=True)
+    ring = [(.80 * math.cos(i / 90 * 2 * math.pi), .80 * math.sin(i / 90 * 2 * math.pi)) for i in range(90)]
+    for name, tubes in (('neon/star-1', ((star(.84, .40), '#ff3fa4', .052), (star(.46, .21), '#ffb03a', .042))), ('neon/star-2', ((ring, '#8a5cff', .042), (star(.62, .29), '#28d8f5', .050))), ('neon/star-3', ((star(.86, .30, 4), '#ffc32e', .050), (star(.42, .17, 4, math.pi / 4), '#ff5fb0', .040)))):
+        s = fresh(512, 512, 2.12, True); sign(tubes); glowing(s, name)
+    dead()
