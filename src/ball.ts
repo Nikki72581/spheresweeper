@@ -18,6 +18,8 @@ export interface Material {
   patch: number; depth: number; gloss: number;
   /** 0 for plump tiles, towards 1 for tiles cut flat, like card. */
   flat?: number;
+  /** How white with frost the edges of covered tiles are, and how much light passes through them, like ice. */
+  frost?: number;
   light: Shades; dark: Shades;
 }
 export interface Shades {
@@ -92,7 +94,7 @@ flat in vec4 vTile;
 uniform sampler2D uCover, uCover2, uRelief;
 uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
-uniform float uPulse, uLine, uFlat;
+uniform float uPulse, uLine, uFlat, uFrost;
 uniform float uFine; // finer lines on big tiles
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
@@ -131,6 +133,12 @@ void main() {
   // Card shows a fine pale line where it was cut.
   float cut = smoothstep(.015, .05, in_) * (1. - smoothstep(.06, .06 + max(fwidth(in_) * 1.5, .035 * uFine), in_));
   c *= 1. + uFlat * .42 * cut * (1. - open) * (1. - wall);
+  // Ice glows where the light leaves it, across from the sun, and frost gathers on its edges.
+  float ice = uFrost * (1. - open);
+  float away = smoothstep(-.1, 1., dot(normalize(vOut + 1e-5), normalize(vec3(.46, -.60, .1))));
+  c += ice * base * away * .55 * smoothstep(.10, .34, in_) * (1. - smoothstep(.34, .85, in_));
+  float rime = 1. - smoothstep(.0, .30 + .35 * (level - .3), in_ + (texture(uRelief, vUv * 1.6).r - .5) * .45);
+  c = mix(c, mix(mix(vec3(.46, .72, .92), vec3(.88, .96, 1.), smoothstep(.05, .65, sun)), base * 1.7 + .12, vTile.x * .55) * (uLook.w + uLook.z) * .70 * (.66 + .34 * sun) * mix(.6, 1., smoothstep(.1, .7, turn)), ice * rime * mix(.74, .22, wall));
   // Hints, the first tile and the keyboard's tile.
   vec3 warm = vec3(1., .86, .50);
   float edge = 1. - smoothstep(.10, .17, in_);
@@ -326,7 +334,7 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
       }
