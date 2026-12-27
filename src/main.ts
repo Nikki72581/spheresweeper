@@ -10,7 +10,7 @@ import { setupPwa } from './pwa.ts';
 import { setupAnalytics } from './analytics.ts';
 import { BASE_HEARTS, BASE_UNDOS, MAX_BONUS_HEARTS, MAX_BONUS_UNDOS, STREAK_FOR_UNDO, celebrationTier, failLevel, finishLevel, parseRewards, rewardMessage } from './rewards.ts';
 import type { LevelResult, RunRewards, Tier } from './rewards.ts';
-import { SphereView, drawPreview, validTurn } from './sphere-view.ts';
+import { SphereView, validTurn } from './sphere-view.ts';
 import type { Board } from './sphere-view.ts';
 import { dot } from './sphere.ts';
 import type { V3 } from './sphere.ts';
@@ -813,7 +813,7 @@ class Game {
       b.className = 'look-choice';
       b.dataset.id = look.id;
       b.setAttribute('role', 'radio');
-      b.innerHTML = `<span class="look-preview look-${look.id}" aria-hidden="true"><canvas width="260" height="132"></canvas></span><span class="look-label"><strong>${look.name}</strong><small>${look.description}</small></span>`;
+      b.innerHTML = `<span class="look-preview look-${look.id}" aria-hidden="true"></span><span class="look-label"><strong>${look.name}</strong><small>${look.description}</small></span>`;
       b.addEventListener('click', () => { this.look = look; store.write('look', look.id); this.applyTheme(); });
       return b;
     }));
@@ -852,10 +852,7 @@ class Game {
     };
     for (const [id, value] of Object.entries(state)) for (const b of buttons(id)) this.mark(b, b.dataset.v === value);
     for (const b of buttons('segHaptics')) b.disabled = !this.feedback.hapticsSupported;
-    for (const b of buttons('lookList')) {
-      this.mark(b, b.dataset.id === this.look.id);
-      drawPreview(b.querySelector('canvas')!, lookById(b.dataset.id!), this.dark());
-    }
+    for (const b of buttons('lookList')) this.mark(b, b.dataset.id === this.look.id);
   }
 
   // ---------- header, messages and the result card ----------
