@@ -14,6 +14,8 @@ export interface Material {
   relief: string;
   /** How much of the picture one tile shows, how deep the relief is, and how shiny covered tiles are. */
   patch: number; depth: number; gloss: number;
+  /** 0 for plump tiles, towards 1 for tiles cut flat, like card. */
+  flat?: number;
   light: Shades; dark: Shades;
 }
 export interface Shades {
@@ -59,7 +61,7 @@ layout(location = 3) in vec3 aOut;     // from the middle of the tile towards th
 layout(location = 4) in vec4 aUv;      // on the picture; height; how far in from the edge
 layout(location = 5) in vec4 aTile;    // its number, the two next to it here, and five sides or six
 uniform highp sampler2D uState;
-uniform float uPatch;
+uniform float uPatch, uFlat;
 out vec3 vFace, vOut, vAt;
 out vec2 vUv;
 out vec4 vInfo;  // open, how far in, a covered tile alongside, height
@@ -72,7 +74,7 @@ void main() {
   float height = mix(1. + aUv.z, .945 + aUv.z * .06, open);
   vec3 p = uTurn * (dir * height);
   vAt = p;
-  vFace = uTurn * normalize(mix(aFace, aMiddle, open * .93));
+  vFace = uTurn * normalize(mix(aFace, aMiddle, max(open * .93, aUv.z < -.031 ? 0. : uFlat)));
   vOut = uTurn * aOut;
   vUv = .5 + aUv.xy * uPatch * .5;
   float beside = 1. - min(texelFetch(uState, ivec2(int(aTile.y), 0), 0).r, texelFetch(uState, ivec2(int(aTile.z), 0), 0).r);
@@ -88,7 +90,7 @@ flat in vec4 vTile;
 uniform sampler2D uCover, uRelief;
 uniform vec3 uHex, uHex2, uPent, uSide, uPentSide, uOpen, uOpenPent;
 uniform vec4 uLook; // relief, gloss, ambient, sun
-uniform float uPulse, uLine;
+uniform float uPulse, uLine, uFlat;
 uniform float uFine; // finer lines on big tiles
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
@@ -124,6 +126,9 @@ void main() {
   vec3 H = normalize(SUN + V);
   float shine = pow(max(0., dot(N, H)), 26.) * uLook.y * (1. - open) * (1. - wall);
   c += shine * vec3(1., .98, .9);
+  // Card shows a fine pale line where it was cut.
+  float cut = smoothstep(.015, .05, in_) * (1. - smoothstep(.06, .06 + max(fwidth(in_) * 1.5, .035 * uFine), in_));
+  c *= 1. + uFlat * .42 * cut * (1. - open) * (1. - wall);
   // Hints, the first tile and the keyboard's tile.
   vec3 warm = vec3(1., .86, .50);
   float edge = 1. - smoothstep(.10, .17, in_);
@@ -317,7 +322,7 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent]]) gl.uniform3fv(at(name), rgb(c));
       }
