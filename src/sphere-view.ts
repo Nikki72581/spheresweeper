@@ -206,6 +206,21 @@ export class SphereView {
     if (this.board) this.draw(performance.now());
   }
 
+  /** Draws another board into a picture elsewhere on the page, with one tile facing the player (see how.ts). */
+  pose(into: CanvasRenderingContext2D, w: number, h: number, board: Board, tile: number, zoom: number) {
+    const { canvas, g, turn, w: w0, h: h0, zoom: z0, rise, hint, openAt, ambient, petals, cursor, swing, spin } = this, own = this.board;
+    const picture = document.createElement('canvas'), k = into.canvas.width / w;
+    picture.width = w * k; picture.height = h * k;
+    Object.assign(this, { canvas: picture, g: picture.getContext('2d')!, w, h, zoom, rise: 0.5, hint: null, openAt: board.open.map(() => 0), ambient: false, petals: [], cursor: false, board });
+    this.g.setTransform(k, 0, 0, k, 0, 0);
+    this.face(tile, true);
+    this.turn = mul(about([1, 0, 0], 0.12), mul(about([0, 1, 0], -0.1), this.turn));
+    this.draw(performance.now());
+    into.drawImage(picture, 0, 0, w, h);
+    Object.assign(this, { canvas, g, turn, w: w0, h: h0, zoom: z0, rise, hint, openAt, ambient, petals, cursor, swing, spin, board: own });
+    this.redraw();
+  }
+
   // ---------- input ----------
 
   /** The tile under a point on the page. */

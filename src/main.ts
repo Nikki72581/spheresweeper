@@ -2,6 +2,7 @@ import { cozyGate, cozyLevelDone } from './cozy';
 import './style.css';
 import './more-games.css';
 import './menu.css';
+import { drawHow } from './how.ts';
 import { completedDates, dailyDate, dayName, nextDailyTime, dailyStats, dailyToOpen } from './daily.ts';
 import { describeOpening, describeTile, unfinished } from './describe.ts';
 import { Feedback } from './feedback.ts';
@@ -144,6 +145,7 @@ class Game {
     $('themeBtn').classList.toggle('is-dark', dark);
     Object.assign(this.view, { look: this.look, dark, contrast: this.contrast, ambient: this.showEffects });
     this.view.redraw();
+    if (!$('menu').hidden && !$('menuHelp').hidden) drawHow($('menuHelp'), this.view); // light or dark changed while it was open
     this.updateSettings();
   }
 
@@ -760,7 +762,7 @@ class Game {
       if (tier) this.setPracticeTier(tier);
     });
     on('mStats', () => this.showStats());
-    on('mHelp', () => this.showPane('menuHelp'));
+    on('mHelp', () => { this.showPane('menuHelp'); drawHow($('menuHelp'), this.view); });
     on('mSettings', () => this.showPane('menuSettings'));
     on('mGames', () => this.showPane('menuGames'));
     on('mNew', () => this.askNewGame(() => this.closeMenu()));

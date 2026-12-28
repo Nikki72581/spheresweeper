@@ -157,17 +157,28 @@
         <div class="menu-pane" id="menuHelp" hidden>
           <p class="menu-eyebrow">How to play</p>
           <h3 class="confirm-title">One tile at a time</h3>
-          <ol class="steps help-steps">
-            <li>Start with the glowing tile. It is always safe, and it opens a patch around it.</li>
-            <li>Each number counts the mines in the tiles touching it: six for a hexagon, five for a pentagon.</li>
-            <li>Tap a tile to open it. Hold a tile to flag a mine, or switch to FLAG.</li>
-            <li>Once a number's mines are flagged, tap the number to open the rest around it.</li>
-            <li>Drag to turn the sphere, pinch or scroll to zoom. The compass turns to a spot you haven't finished.</li>
-            <li>You never have to guess. Every sphere can be cleared by reading the numbers, and the light bulb shows you the next step.</li>
-            <li>Challenge has three hearts and three undos per level. A mine costs a heart. Zen has no penalties or undo limit. Each mode saves its own progress.</li>
-            <li>Clear a level on the first try without opening a mine or using a hint and it's perfect: you earn a bonus heart for the next one. Once a mine has been opened, restarting doesn't make the level perfect again. Unused bonus hearts carry over (up to two), and every three perfect levels in a row adds an extra undo. Running out of hearts resets the bonus.</li>
-            <li>Daily offers one shared sphere a day, with unlimited retries. Practice lets you pick a fixed difficulty.</li>
+          <!-- The pictures are drawn by src/how.ts, in the player's own theme. The words say it all without them. -->
+          <ol class="how">
+            <li><canvas class="how-pic" data-how="start" width="600" height="500" aria-hidden="true"></canvas><p><b>Start with the glowing tile</b> It’s always safe. Drag to turn the sphere.</p></li>
+            <li><canvas class="how-pic" data-how="count" width="600" height="500" aria-hidden="true"></canvas><p><b>Read the numbers</b> Each one counts the mines in the tiles touching it.</p></li>
+            <li><canvas class="how-pic" data-how="flag" width="600" height="500" aria-hidden="true"></canvas><p><b>Flag the mines</b> Hold a tile, or switch to Flag. Opening a mine costs a heart.</p></li>
+            <li><span class="how-pic how-tools" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><svg viewBox="0 0 24 24"><path d="M9 7H4V2"/><path d="M4.5 7A8 8 0 1 1 4 13"/></svg></span><p><b>Stuck?</b> The light bulb shows the next step, and undo takes one back.</p></li>
           </ol>
+          <details class="how-more">
+            <summary>More details</summary>
+            <ul>
+              <li><b>No guessing:</b> every sphere can be cleared by reading the numbers.</li>
+              <li><b>Tiles:</b> a hexagon touches six others and a pentagon touches five.</li>
+              <li><b>Quick open:</b> once a number’s mines are flagged, tap the number to open the rest around it.</li>
+              <li><b>Getting around:</b> pinch or scroll to zoom. The compass turns to a spot you haven’t finished.</li>
+              <li><b>Challenge:</b> three hearts and three undos per level.</li>
+              <li><b>Zen:</b> no hearts to lose and no undo limit.</li>
+              <li><b>Daily:</b> one sphere a day, the same for everyone. Try as often as you like.</li>
+              <li><b>Practice:</b> pick a difficulty.</li>
+              <li><b>Saved separately:</b> each mode keeps its own progress.</li>
+              <li><b>Bonus hearts:</b> clear a level on the first try without opening a mine or using a hint and it’s perfect. You earn a heart for the next one, and you can hold two. Every three perfect levels in a row adds an extra undo. Once a mine has been opened, restarting doesn’t make the level perfect again. Running out of hearts resets the bonus.</li>
+            </ul>
+          </details>
           <div class="menu-buttons"><button class="menu-btn primary" id="guideStart">Guide me</button><button class="menu-btn" data-back>Back</button></div>
         </div>
 
