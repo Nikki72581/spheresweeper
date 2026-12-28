@@ -1,6 +1,7 @@
 import { cozyGate, cozyLevelDone } from './cozy';
 import './style.css';
 import './more-games.css';
+import './menu.css';
 import { completedDates, dailyDate, dayName, nextDailyTime, dailyStats, dailyToOpen } from './daily.ts';
 import { describeOpening, describeTile, unfinished } from './describe.ts';
 import { Feedback } from './feedback.ts';
@@ -653,8 +654,9 @@ class Game {
     }
     const { mode } = this, daily = mode === 'daily', practice = mode === 'practice', complete = this.dailyComplete();
     const started = this.board.started || this.hinted || this.undosLeft < this.maxUndos;
-    $('mContinueLabel').textContent = complete ? 'COMPLETED' : started ? 'CONTINUE' : 'PLAY';
-    $('mContinueSub').textContent = complete ? `Next sphere at ${nextDailyTime()}` : started ? `${this.levelLabel()} · ${this.percent()}%` : this.levelLabel();
+    $('mContinueLabel').textContent = complete ? 'Completed' : started ? 'Continue' : 'Play';
+    const label = sentence(this.levelLabel());
+    $('mContinueSub').textContent = complete ? `Next sphere at ${nextDailyTime()}` : started ? `${label} · ${this.percent()}%` : label;
     $('mRestart').hidden = !started || complete;
     const late = this.mode === 'daily' && !complete && this.dailyDay !== dailyDate();
     $('mRestart').classList.toggle('quiet', !late); // the way to today's stands out
@@ -666,7 +668,7 @@ class Game {
     $<HTMLButtonElement>('guideStart').disabled = complete;
     for (const b of buttons('modePicker')) this.mark(b, b.dataset.mode === mode);
     $('modeDescription').textContent = {
-      challenge: 'Three hearts and three undos per level. No mines opened and no hints earns a bonus heart.',
+      challenge: 'Three hearts and three undos per level. Play it perfectly to earn a bonus heart.',
       zen: 'No hearts to lose. No limits on undo.',
       daily: late ? `${dayName(this.dailyDay)} · Yesterday's sphere is still open. It counts for its own day.` : `${dayName(this.dailyDay)} · One shared sphere a day. The next one arrives at ${nextDailyTime()}.`,
       practice: 'Choose a difficulty. Each tier saves separately and banks its own bonus hearts.',
