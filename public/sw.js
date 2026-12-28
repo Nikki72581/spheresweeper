@@ -12,11 +12,11 @@
  * cache them up front, so the very first launch after installing works
  * offline too. Bump VERSION only to force a clean cache.
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `spheresweeper-${VERSION}`;
 const CORE = [
   '/', '/fonts/ManropeVariable.ttf', '/manifest.webmanifest', '/favicon.svg', '/move-home.js?v=1',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/icon.svg',
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/icon-round-512.png', '/icons/icon.webp', '/icons/favicon.png', '/icons/games/cozy-hill.webp',
   '/art/flag.webp', '/art/garden/leaf.webp', '/art/garden/leaf-relief.webp', '/art/garden/daisy.webp', '/art/garden/daisy-2.webp', '/art/garden/withered.webp',
   '/art/garden/shade-left.webp', '/art/garden/shade-right.webp',
   '/art/classic/card.webp', '/art/classic/paper-relief.webp', '/art/classic/torn.webp',
@@ -31,7 +31,7 @@ const CORE = [
   '/art/zen/lotus-1.webp', '/art/zen/lotus-2.webp', '/art/zen/lotus-3.webp',
   '/art/neon/glass.webp', '/art/neon/smooth.webp', '/art/neon/dead.webp',
   '/art/neon/star-1.webp', '/art/neon/star-2.webp', '/art/neon/star-3.webp',
-  '/icons/games/untangle.svg', '/icons/games/sandfall.svg', '/icons/games/pour.svg', '/icons/games/kindred.svg',
+  '/icons/games/untangle.webp', '/icons/games/sandfall.webp', '/icons/games/pour.webp', '/icons/games/kindred.webp',
   // The theme pictures in Settings.
   '/art/previews/classic-light.webp', '/art/previews/classic-dark.webp',
   '/art/previews/garden-light.webp', '/art/previews/garden-dark.webp',

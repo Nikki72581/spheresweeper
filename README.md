@@ -79,4 +79,4 @@ Level 1 is a 92-tile warm-up with only 9 mines. Tiers then trend upwards but var
 
 It is an installable app that works offline, set up like Untangle: `public/manifest.webmanifest`, `public/sw.js` and `src/pwa.ts`. The service worker only runs in a production build (`npm run build && npm run preview`).
 
-Import the GitHub repo at vercel.com/new; it detects Vite. Icons are in `public/icons/` (`icon.svg` is the source).
+Import the GitHub repo at vercel.com/new; it detects Vite. Icons are in `public/icons/` (made by `docs/art/icons.py` in the cozy-hill-games repo).
