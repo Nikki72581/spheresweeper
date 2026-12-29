@@ -869,7 +869,7 @@ class Game {
   private updateHUD() {
     const { flag, hit, won } = this.board;
     const left = this.level.mines - flag.filter(Boolean).length - hit.filter(Boolean).length;
-    $('sub').textContent = won ? `${this.levelLabel()} · CLEAR` : this.levelLabel();
+    $('sub').textContent = sentence(won ? `${this.levelLabel()} · CLEAR` : this.levelLabel());
     const pct = this.percent(), zen = this.mode === 'zen', bonus = this.maxHearts - BASE_HEARTS;
     $('barFill').style.width = `${pct}%`;
     $('mineCount').textContent = String(won ? 0 : left);
@@ -912,7 +912,7 @@ class Game {
   }
 
   private showDone(eyebrow: string, title: string, text: string, btn: string, action: () => void, win?: { tier: Tier; result?: LevelResult | null }, alt?: { label: string; action: () => void }) {
-    $('doneEyebrow').textContent = eyebrow;
+    $('doneEyebrow').textContent = sentence(eyebrow);
     $('doneTitle').textContent = title;
     $('doneText').textContent = text;
     $('done').classList.toggle('win', !!win);
@@ -921,12 +921,12 @@ class Game {
     else delete card.dataset.tier;
     this.renderBadges(win?.result ?? null);
     const b = $<HTMLButtonElement>('doneBtn');
-    b.textContent = btn;
+    b.textContent = sentence(btn);
     const close = (then: () => void) => { $('done').hidden = true; this.over = false; then(); };
     b.onclick = () => close(action);
     const other = $<HTMLButtonElement>('doneAlt');
     other.hidden = !alt;
-    other.textContent = alt?.label ?? '';
+    other.textContent = sentence(alt?.label ?? '');
     other.onclick = () => { if (alt) close(alt.action); };
     $('done').hidden = false;
     b.focus({ preventScroll: true });
@@ -940,8 +940,8 @@ class Game {
     if (!result?.perfect) return;
     const { streak } = result.next;
     const filled = result.earnedUndo ? STREAK_FOR_UNDO : streak % STREAK_FOR_UNDO;
-    row.innerHTML = (result.earnedHeart ? '<span class="done-chip chip-heart">+1 ♥</span>' : '') + (result.earnedUndo ? '<span class="done-chip chip-undo">+1 UNDO</span>' : '') +
-      `<span class="done-pips">${Array.from({ length: STREAK_FOR_UNDO }, (_, i) => `<i class="${i < filled ? 'on' : ''}" style="--i:${i}"></i>`).join('')}<b>${streak > 1 ? `${streak} IN A ROW` : 'STREAK'}</b></span>`;
+    row.innerHTML = (result.earnedHeart ? '<span class="done-chip chip-heart">+1 ♥</span>' : '') + (result.earnedUndo ? '<span class="done-chip chip-undo">+1 undo</span>' : '') +
+      `<span class="done-pips">${Array.from({ length: STREAK_FOR_UNDO }, (_, i) => `<i class="${i < filled ? 'on' : ''}" style="--i:${i}"></i>`).join('')}<b>${streak > 1 ? `${streak} in a row` : 'Streak'}</b></span>`;
   }
 }
 
