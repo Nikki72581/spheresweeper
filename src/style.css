@@ -745,7 +745,7 @@ h1 { font-size: clamp(17px, 5.3vw, 25px); letter-spacing: 0.08em; margin-right: 
 .hint { min-height: 34px; display: grid; place-items: center; }
 .tap-mode { display: flex; justify-content: center; margin-top: 4px; }
 .tap-mode .seg { background: var(--frame); }
-.tap-mode .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 108px; min-height: 44px; font-size: 14px; letter-spacing: 0.12em; }
+.tap-mode .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 108px; min-height: 44px; font-size: 15px; letter-spacing: 0; }
 :root[data-text='large'] .tap-mode .seg button { font-size: 16px; }
 
 /* Cleared: the card sits low and see-through so the sphere stays in view in bloom. */
