@@ -515,8 +515,13 @@ export class SphereView {
         this.bevel(corners.map((v) => at(v, r)), e);
         g.beginPath(); for (const v of corners) g.lineTo(...at(v, r)); g.closePath(); // the tile again, for the outlines below
       }
-      if (glows.includes(i)) { g.fillStyle = `rgba(255,244,205,${0.25 + 0.5 * pulse})`; g.fill(); g.strokeStyle = GLOW; g.lineWidth = px * 0.07; g.stroke(); }
-      if (whys.includes(i) || i === cursor) { g.strokeStyle = i === cursor ? '#d16942' : '#eba65d'; g.lineWidth = px * 0.085; g.stroke(); }
+      if (glows.includes(i)) { g.fillStyle = this.dark ? `rgba(255,244,205,${0.25 + 0.5 * pulse})` : `rgba(246,190,86,${0.7 + 0.28 * pulse})`; g.fill(); g.strokeStyle = this.dark ? GLOW : '#ffdf96'; g.lineWidth = px * 0.07; g.stroke(); }
+      if (whys.includes(i) && i !== cursor) { g.strokeStyle = this.dark ? '#eba65d' : '#d47c26'; g.lineWidth = px * 0.085; g.stroke(); }
+      if (i === cursor) { // two lines, so it can't be taken for a hint's
+        g.strokeStyle = this.dark ? '#f39560' : '#c24a28'; g.lineWidth = px * 0.085; g.stroke();
+        const ring = corners.map((v) => at([v[0] + (n[0] - v[0]) * 0.26, v[1] + (n[1] - v[1]) * 0.26, v[2] + (n[2] - v[2]) * 0.26], r));
+        g.beginPath(); for (const p of ring) g.lineTo(...p); g.closePath(); g.lineWidth = px * 0.045; g.stroke();
+      }
       }
 
       // Artwork lies on the tile, turned so it always reads upright.
