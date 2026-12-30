@@ -112,7 +112,7 @@ export const LOOKS: Look[] = [
     art: {
       cover: 'cabin/walnut', cover2: 'cabin/maple', relief: 'cabin/grain', patch: 0.8, depth: 0.42, gloss: 0.055, flat: 0.2,
       light: { hex: '#ffffff', hex2: '#ffffff', pent: '#a09a48', side: '#5a3722', pentSide: '#565426', open: '#f8ecd8', openPent: '#eee5bd', core: '#3a2114', ambient: 0.52, sun: 0.9, line: 0.42 },
-      dark: { hex: '#ecdcd0', hex2: '#dcc8b6', pent: '#8c873f', side: '#3b2316', pentSide: '#363d1a', open: '#3d2c22', openPent: '#4a4229', core: '#160c07', ambient: 0.4, sun: 0.84, line: 0.6 },
+      dark: { hex: '#fff0e4', hex2: '#e6d2c0', pent: '#98934a', side: '#4a2d1c', pentSide: '#3e461e', open: '#2b1f18', openPent: '#373120', core: '#120a06', ambient: 0.52, sun: 1.02, line: 0.5 },
     },
     light: skin('#c08a5c #cb986a #8fa36a #7d5232 #56683a #f8ecd8 #e9e6c2 #c9a984', ['#5c3626', '#b4452e', '#4f6b2f', '#8a5a00', '#3f6f8a', '#3c2c20'], '#b4452e', 0.34),
     dark: skin('#8f6240 #9c6e4a #6d7f4c #4a2f1b #38451f #3d2c22 #41402a #130f0b', ['#e3b79b', '#f0917a', '#bcd39a', '#ecc574', '#a5cde0', '#f0e4d4'], '#d9623f', 0.42),

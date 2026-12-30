@@ -105,6 +105,7 @@ uniform vec4 uLook; // relief, gloss, ambient, sun
 uniform float uPulse, uLine, uFlat, uFrost, uPlump, uSugar;
 uniform vec3 uTube, uPentTube;
 uniform float uFine; // finer lines on big tiles
+uniform float uDay;  // 1 in light mode, where opened tiles are pale
 out vec4 color;
 const vec3 SUN = vec3(-.46, .60, .655);
 void main() {
@@ -164,9 +165,14 @@ void main() {
   // Hints, the first tile and the keyboard's tile.
   vec3 warm = vec3(1., .86, .50);
   float edge = 1. - smoothstep(.10, .17, in_);
-  c = mix(c, c * 1.5 + warm * .30, vTile.z * (.55 + .45 * uPulse) * (1. - wall));
-  c = mix(c, vec3(1., .93, .66), vTile.z * edge * .85 * (1. - wall));
-  c = mix(c, vTile.w > .7 ? vec3(.80, .16, .06) : vec3(.86, .38, .10), step(.3, vTile.w) * edge);
+  // By day they glow honey: brightening a pale tile would only make it look opened.
+  vec3 honey = vec3(.96, .56, .10) * (.72 + .42 * sun);
+  c = mix(c, mix(c * 1.5 + warm * .30, honey, uDay), vTile.z * mix(.55 + .45 * uPulse, .72 + .28 * uPulse, uDay) * (1. - wall));
+  c = mix(c, mix(vec3(1., .93, .66), vec3(1., .80, .34), uDay), vTile.z * edge * .85 * (1. - wall));
+  float key = step(.7, vTile.w), inner = smoothstep(.20, .22, in_) * (1. - smoothstep(.27, .29, in_));
+  // One line round the numbers a hint reads; two round the keyboard's tile, so color isn't all that tells them apart.
+  c = mix(c, mix(vec3(.86, .38, .10), vec3(.66, .20, .02), uDay), step(.3, vTile.w) * (1. - key) * (1. - smoothstep(.11, .18, in_)));
+  c = mix(c, mix(vec3(.90, .30, .12), vec3(.55, .07, .02), uDay), key * max(edge, inner));
   color = vec4(pow(c, vec3(1. / 2.2)), 1.);
 }`;
 const CORE_VERTEX = `${COMMON}
@@ -356,7 +362,7 @@ export class Ball {
       if (!i) gl.uniform3fv(at('uCore'), rgb(shades.core));
       else {
         gl.uniform1i(at('uCover'), 0); gl.uniform1i(at('uRelief'), 1); gl.uniform1i(at('uState'), 2); gl.uniform1i(at('uCover2'), 3);
-        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uThree'), shades.hex3 ? 1 : 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
+        gl.uniform1f(at('uPatch'), m.patch); gl.uniform1f(at('uFlat'), m.flat ?? 0); gl.uniform1f(at('uThree'), shades.hex3 ? 1 : 0); gl.uniform1f(at('uFrost'), m.frost ?? 0); gl.uniform1f(at('uPlump'), m.plump ?? 0); gl.uniform1f(at('uSugar'), m.sugar ?? 0); gl.uniform1f(at('uPulse'), pulse); gl.uniform1f(at('uDay'), dark ? 0 : 1); gl.uniform1f(at('uLine'), shades.line); gl.uniform1f(at('uFine'), Math.min(1, Math.sqrt(tiles.length / 162)));
         gl.uniform4f(at('uLook'), m.depth, m.gloss, shades.ambient, shades.sun);
         for (const [name, c] of [['uHex', shades.hex], ['uHex2', shades.hex2], ['uHex3', shades.hex3 ?? shades.hex2], ['uPent', shades.pent], ['uSide', shades.side], ['uPentSide', shades.pentSide], ['uOpen', shades.open], ['uOpenPent', shades.openPent], ['uTube', shades.tube ?? '#000000'], ['uPentTube', shades.pentTube ?? '#000000']]) gl.uniform3fv(at(name), rgb(c));
       }
